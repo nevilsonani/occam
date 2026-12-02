@@ -105,8 +105,8 @@ about its length is still cut off.
 | Auth | 12/min | Client IP |
 
 The auth bucket is far tighter because that is where password guessing happens
-and a human logs in a handful of times a day. Counters are in-process;
-`OCCAM_REDIS_URL` is the seam for moving them.
+and a human logs in a handful of times a day. Counters are in-process, so
+these are per-replica numbers — no shared limiter is implemented.
 
 ---
 

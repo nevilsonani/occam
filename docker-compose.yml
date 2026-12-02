@@ -1,4 +1,8 @@
-# Local stack: PostgreSQL, Redis and the API.
+# Local stack: PostgreSQL and the API. That is the whole dependency list.
+#
+# There is deliberately no Redis service. Rate-limit counters live in-process,
+# so a Redis container would sit here accepting no connections while implying
+# the limits were shared across replicas. See docs/DEPLOYMENT.md.
 #
 # Migrations run as their own one-shot service that must exit successfully
 # before the API starts. Applying DDL from application startup means N replicas
@@ -25,17 +29,6 @@ services:
       timeout: 3s
       retries: 20
 
-  cache:
-    image: redis:7-alpine
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
-    ports:
-      - "6379:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
   migrate:
     build:
       context: ./backend
@@ -53,7 +46,6 @@ services:
     environment:
       OCCAM_ENVIRONMENT: development
       OCCAM_DATABASE_URL: postgresql+asyncpg://occam:occam@db:5432/occam
-      OCCAM_REDIS_URL: redis://cache:6379/0
       OCCAM_SECRET_KEY: local-development-secret-key-not-for-production-use
       OCCAM_LOG_FORMAT: console
       OCCAM_CORS_ORIGINS: http://localhost:3000
@@ -64,8 +56,6 @@ services:
       - "8000:8000"
     depends_on:
       db:
-        condition: service_healthy
-      cache:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully

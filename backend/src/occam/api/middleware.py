@@ -166,7 +166,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     in a heap dump.
 
     Known limit: the counters are in-process, so behind N replicas each
-    enforces its own share. `OCCAM_REDIS_URL` is the seam for moving them.
+    enforces its own share and the effective limit is N times the configured
+    one. No shared limiter is implemented; adding one means replacing this
+    dict with a store every replica can reach, and nothing else here changes.
     """
 
     def __init__(self, app, settings: Settings) -> None:

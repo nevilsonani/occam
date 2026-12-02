@@ -231,7 +231,9 @@ Stated plainly, because an unqualified security claim is worse than a gap.
 - **No SSO, SAML or SCIM.** Local accounts and API keys only.
 - **No MFA.** Password plus token.
 - **Rate limiting is per-process.** Correct for one instance; behind N replicas
-  each enforces its own share. `OCCAM_REDIS_URL` is the seam.
+  each enforces its own share, making the effective limit N times the
+  configured one. No shared limiter is implemented and no setting enables one,
+  so a multi-replica deployment must enforce the real ceiling upstream.
 - **The audit table exists but is not yet written on every path.** The schema
   and the scrub-on-write discipline are in place; coverage is partial.
 - **The audit log is append-only by convention**, not cryptographically

@@ -114,7 +114,7 @@ export default function IncidentsPage() {
             hint={
               status
                 ? "Clear the filter to see everything."
-                : "Open one above, or run `occam demo` on the backend to seed a realistic incident with a known cause."
+                : "Open your first one above. An incident needs a time window and the services that are in trouble — everything else is inferred from telemetry."
             }
           />
         ) : (

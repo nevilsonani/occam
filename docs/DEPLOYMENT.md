@@ -10,10 +10,14 @@ One stateless process and one database.
   CI/CD hooks ────┘     │     api      │  FastAPI. Stateless. Scale by replicas.
                         └──────┬───────┘
   on-call ──▶ console ──▶      │         Next.js, static except two dynamic routes
-                        ┌──────┴───────┐      ┌──────────────┐
-                        │  PostgreSQL  │      │ Redis (opt.) │  shared rate limits
-                        └──────────────┘      └──────────────┘
+                        ┌──────┴───────┐
+                        │  PostgreSQL  │  the only stateful dependency
+                        └──────────────┘
 ```
+
+No cache tier, and nothing to add one to: rate-limit counters are in-process
+by design (see **Scaling**), so there is no Redis in this diagram and none in
+`docker-compose.yml`.
 
 `NEXT_PUBLIC_API_BASE_URL` is **inlined into the client bundle at build time**,
 so it must be the URL the *browser* can reach — not an internal container
@@ -47,7 +51,7 @@ docker compose up --build
 docker compose run --rm api occam demo
 ```
 
-Compose brings up PostgreSQL, Redis, a one-shot migration service and the API.
+Compose brings up PostgreSQL, a one-shot migration service and the API.
 Migrations run as their own service that must exit successfully before the API
 starts — applying DDL from application startup means N replicas racing to run
 the same migration.
@@ -87,7 +91,7 @@ occam 1.0.0
   step budget      : 20
   token budget     : 60,000
   wall-clock budget: 120.0s
-  redis            : redis://cache.internal:6379/0
+  rate limits      : in-process (per replica)
 configuration OK
 ```
 
@@ -148,7 +152,15 @@ cannot roll back is one you discover during an incident.
 | **API** | Replicas behind a load balancer | Stateless. Gate traffic on `/ready`, not `/health`. |
 | **Database** | Vertical, then read replicas | Every query is tenant-leading and indexed. |
 | **Ingest** | Batch up to 5,000 lines per request | Template mining is O(1) per line in the template count. |
-| **Rate limits** | Set `REDIS_URL` | In-process counters mean each replica enforces its own share. |
+| **Rate limits** | Not solved — see below | In-process counters mean each replica enforces its own share. |
+
+**Rate limiting does not survive horizontal scaling, and no setting changes
+that.** The counters are a dict in each process, so running N replicas makes
+the effective limit N times the configured one. There is no shared limiter to
+switch on. Until one exists, either run a single API replica or enforce the
+real ceiling at the load balancer. Adding one means replacing the dict in
+`RateLimitMiddleware` with a store every replica can reach; nothing else in
+the request path changes.
 
 The first thing to watch as volume grows is `log_events`. It is the only table
 that grows without bound, and it needs a retention policy — which this project

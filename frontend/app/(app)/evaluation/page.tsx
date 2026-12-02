@@ -169,7 +169,7 @@ export default function EvaluationPage() {
             <p className="mx-auto mt-1 max-w-md text-xs text-ink-muted">
               {can("evaluation:run")
                 ? "Run the suite to measure this deployment. It takes a few seconds and touches neither your telemetry nor the database."
-                : "Your role cannot start a run. Ask an SRE or admin, or use `occam evaluate` on the backend."}
+                : "Your role cannot start a run. Ask an SRE or an administrator."}
             </p>
           </div>
         </Card>
@@ -216,7 +216,7 @@ export default function EvaluationPage() {
 
           <Card
             title="Full report"
-            hint="The same output as `occam evaluate`, including every case that did not land exactly."
+            hint="Every case in the suite, including the ones that did not land exactly."
           >
             <pre className="overflow-x-auto px-5 py-4 font-mono text-[11px] leading-relaxed text-ink-soft">
               {run?.report}

@@ -141,9 +141,8 @@ export default function LoginPage() {
               <p className="text-sm font-medium text-refutes">The API is not reachable.</p>
               <p className="mt-1 font-mono text-[11px] text-refutes/80">{API_BASE_URL}</p>
               <p className="mt-1.5 text-[11px] text-refutes/80">
-                Start it with <code className="font-mono">occam serve</code>, or point{" "}
-                <code className="font-mono">NEXT_PUBLIC_API_BASE_URL</code> at the right
-                host.
+                Nothing answered at that address. Signing in will not work until it
+                does — contact whoever operates this deployment.
               </p>
             </div>
           )}

@@ -73,7 +73,7 @@ def cmd_check_config(args: argparse.Namespace) -> int:
     print(f"  step budget      : {settings.max_investigation_steps}")
     print(f"  token budget     : {settings.max_investigation_tokens:,}")
     print(f"  wall-clock budget: {settings.max_investigation_seconds}s")
-    print(f"  redis            : {settings.redis_url or 'not configured (in-process limits)'}")
+    print("  rate limits      : in-process (per replica)")
 
     if settings.reasoning_provider.value == "deterministic":
         print("\n  Running the deterministic engine: no API key needed. It is also")

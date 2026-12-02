@@ -337,7 +337,8 @@ Stated plainly, because an unqualified claim is worse than a gap.
   built and tested; running them requires a key this project does not use. The
   comparison column exists (`occam evaluate --against-baseline`) and is empty.
 - **Rate limiting is per-process.** Correct for one instance; behind N replicas
-  each enforces its own share. `OCCAM_REDIS_URL` is the seam.
+  each enforces its own share, making the effective limit N times the
+  configured one. No shared limiter is implemented and no setting enables one.
 - **The console has no automated tests.** It is lint-, type- and build-checked
   in CI and was verified by hand against a live API, but there is no Playwright
   suite. The backend carries the test weight.

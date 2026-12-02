@@ -91,7 +91,6 @@ class Settings(BaseSettings):
     db_max_overflow: int = 20
     db_pool_timeout_seconds: int = 30
     db_echo: bool = False
-    redis_url: str | None = None
 
     # -- Reasoning ----------------------------------------------------------
     reasoning_provider: ReasoningProvider = ReasoningProvider.DETERMINISTIC

@@ -130,7 +130,7 @@ export default function OverviewPage() {
           ) : incidentItems.length === 0 ? (
             <Empty
               title="No incidents yet"
-              hint="Open one from the Incidents page, or run `occam demo` to seed a realistic incident with a known cause."
+              hint="Incidents you open appear here. Start one from the Incidents page with the time window and the services that are in trouble."
             />
           ) : (
             <Table head={["Incident", "Window", "Services", "Status", "Opened"]}>
