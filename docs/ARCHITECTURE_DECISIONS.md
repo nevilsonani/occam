@@ -43,29 +43,45 @@ this project depends on into deserialise-and-poke tests.
 
 ---
 
-## ADR-002 — One datastore: PostgreSQL with pgvector
+## ADR-002 — One datastore: PostgreSQL
 
 **Status:** accepted
 
-**Context.** We need relational data (incidents, services, deploys), full-text
-search over log lines, and vector similarity over log templates and past
-postmortems. The reflex is Postgres + a dedicated vector database.
+**Context.** The system needs relational data (incidents, services, deploys),
+search over log lines, and — eventually — similarity over log templates and
+past postmortems. The reflex for that last requirement is Postgres plus a
+dedicated vector database.
 
-**Decision.** PostgreSQL only. `pgvector` for embeddings, native full-text for
-lexical search, ordinary indexes for the rest.
+**Decision.** PostgreSQL only, with SQLite as a supported development target
+(ADR-009). Ordinary indexes, aggregate queries, and `LIKE` for log search.
 
 **Why.** Retrieval here is *always* filtered by tenant, service and time window
-before it is ranked. A separate vector store turns one indexed query into a
-fan-out: fetch N candidates from the vector DB, fetch their metadata from
+before it is ranked. A separate store turns one indexed query into a fan-out:
+fetch N candidates from the vector database, fetch their metadata from
 Postgres, filter, discover you now have fewer than you needed, repeat. Keeping
-vectors next to the rows they describe makes the filter a `WHERE` clause and the
-whole thing one query with one transactional view of the data.
+everything in one place makes the filter a `WHERE` clause and the whole thing
+one query against one transactional view of the data.
 
-**Cost.** pgvector's HNSW index is good but not best-in-class at very large
-scale. At the volume this system targets — a tenant's telemetry over a
-days-long retention window, so millions of rows and tens of thousands of
-templates, not billions — that gap does not bind. If it ever does, the
-`VectorIndex` port is the seam.
+**What is actually built.** Retrieval is lexical and structural: template
+identity, time windows, severity, service, and the dependency graph. There is
+**no semantic retrieval and no embedding model in this system.** The
+`log_templates` table carries an `embedding` column that is declared and
+unused — it is the seam, and leaving it empty is more honest than implying the
+feature exists.
+
+**Why that is defensible rather than a gap.** The corpus is mined log templates:
+short, jargon-dense, and dominated by shared rare tokens
+(`ConnectionPoolTimeout`, `checkout-svc`). Template *identity* already does the
+clustering that embeddings would be approximating, and the decisive signal —
+a template present now and absent from the baseline — is a set difference, not
+a similarity search.
+
+**Cost.** Genuine paraphrase across differently-worded errors is missed, and
+"find past incidents that felt like this one" is not possible. If that
+capability is wanted, `pgvector` in this same database is the first thing to
+reach for, and an `Embedder` port would have to be introduced along with a
+measurement showing it helps — adding it on the assumption that it would is
+exactly what this ADR set exists to resist.
 
 ---
 
@@ -166,29 +182,37 @@ baseline that sometimes wins is a useful result, not an embarrassment.
 
 ---
 
-## ADR-006 — Embeddings are deterministic and local by default
+## ADR-006 — Everything on the scoring path is deterministic
 
 **Status:** accepted
 
-**Context.** Vector retrieval needs an embedder. Hosted embedding APIs cost
-money. `sentence-transformers` is free but pulls PyTorch — hundreds of
-megabytes into every CI run — and its output varies across versions, which
-makes a "reproducible evaluation dataset" not reproducible.
+**Context.** The evaluation harness is the centrepiece of this project
+(`docs/EVALUATION.md`). Its numbers are only meaningful if a changed score
+means the system changed — and not that the dice fell differently.
 
-**Decision.** Default to a deterministic lexical embedder: character n-gram and
-token hashing into a fixed-width vector, TF-IDF weighted, L2 normalised. Ship
-`sentence-transformers` as an optional upgrade behind the same `Embedder` port.
+**Decision.** No randomness anywhere a score can depend on. Specifically:
 
-**Why.** The corpus is log templates and incident summaries — short, jargon-
-dense, and dominated by shared rare tokens (`ConnectionPoolTimeout`,
-`checkout-svc`). Lexical overlap carries most of the signal here, unlike prose
-where paraphrase dominates. And a deterministic embedder makes the evaluation
-bit-for-bit reproducible, which matters more than a few points of recall.
+- The default reasoning engine is rule-based and has no sampling at all.
+- Model transports pin `temperature: 0.0`, local and hosted alike.
+- The incident generator derives everything from an explicit seed, so the same
+  seed produces byte-identical telemetry down to the millisecond.
+- Template mining is a deterministic parse-tree algorithm, not clustering.
+- No embedding model is used (ADR-002), which removes a version-dependent
+  source of drift.
 
-**Cost.** Genuine paraphrase is missed: "ran out of connections" and
-"pool exhausted" do not land near each other. The retrieval metrics in
-`docs/EVALUATION.md` are reported for both embedders so the gap is a published
-number rather than a footnote.
+**Why.** Without this, `occam evaluate` run twice gives two answers and nobody
+can tell a regression from noise. `test_the_same_seed_produces_the_same_trajectory`
+asserts it directly: identical tool sequence, identical verdict, identical
+confidence to floating-point tolerance.
+
+It also makes failures debuggable. When an investigation reaches a wrong
+conclusion, it reaches the *same* wrong conclusion every time, so the trajectory
+can be read rather than reproduced by chance.
+
+**Cost.** Temperature 0 is not always the best setting for generation quality,
+and a deterministic engine cannot surprise you usefully. A deployment that
+preferred diversity would trade away the ability to measure itself, and should
+do so knowingly.
 
 ---
 
@@ -245,24 +269,26 @@ rate at which budget exhaustion — rather than evidence — ended a run.
 
 **Context.** Requiring Docker and a Postgres instance before a contributor can
 run one test is a tax on every change. But SQLite and Postgres differ exactly
-where this system is most delicate: vector search, full-text search, `SKIP
-LOCKED` job claiming and savepoint semantics.
+where this system is most delicate: transaction and insert-ordering semantics,
+and the aggregate queries behind every signal.
 
-**Decision.** Support both behind ports. Vector search uses pgvector on
-Postgres and an exact brute-force scan on SQLite; lexical search uses
-`tsvector` on Postgres and a trigram-ish index on SQLite. **CI runs the entire
-suite against both**, and the Postgres job additionally runs migrations up,
-down and up again.
+**Decision.** Support both behind the `TelemetryStore` port. **CI runs the
+entire suite against both**, and a conformance suite loads identical telemetry
+into each implementation and asserts the queries return identical answers.
 
-**Why.** Exact brute-force scan on SQLite is not a degraded imitation of
-pgvector — it is the *reference implementation*. A property test asserts that
-pgvector's approximate results agree with the exact scan within a stated
-recall bound, which turns the dual-backend tax into a correctness check on the
-index configuration.
+**Why.** The evaluation harness runs against the in-memory store, because that
+is what keeps a full quality run fast enough to execute on every build. That is
+only a statement about the *deployed* system if the implementations agree — so
+the agreement is asserted rather than assumed.
 
-**Cost.** Two implementations of two ports, and some query construction that
-cannot be shared. Paid back the first time the approximate index is
-misconfigured and the exact scan catches it.
+It paid for itself immediately. The conformance suite found that the two stores
+disagreed about whether a leaf service appears as a key in the dependency
+graph: functionally equivalent today, and a trap for any future rule that
+enumerates services from the graph's key set. Both were normalised.
+
+**Cost.** Two implementations of one port, and some query construction that
+cannot be shared. SQLite also needs explicit transaction handling that
+PostgreSQL does not.
 
 ---
 

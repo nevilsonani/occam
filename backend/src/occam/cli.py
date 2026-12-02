@@ -70,7 +70,6 @@ def cmd_check_config(args: argparse.Namespace) -> int:
     print(f"  database         : {settings.redacted_database_url()}")
     print(f"  reasoning        : {settings.reasoning_provider.value}")
     print(f"  fallback chain   : {' -> '.join(settings.reasoning_chain())}")
-    print(f"  embeddings       : {settings.embedding_provider.value}")
     print(f"  step budget      : {settings.max_investigation_steps}")
     print(f"  token budget     : {settings.max_investigation_tokens:,}")
     print(f"  wall-clock budget: {settings.max_investigation_seconds}s")

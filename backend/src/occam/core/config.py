@@ -49,11 +49,6 @@ class ReasoningProvider(StrEnum):
     OPENAI = "openai"
 
 
-class EmbeddingProvider(StrEnum):
-    HASHING = "hashing"
-    SENTENCE_TRANSFORMERS = "sentence_transformers"
-
-
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="OCCAM_",
@@ -112,11 +107,6 @@ class Settings(BaseSettings):
     reasoning_timeout_seconds: float = 30.0
     reasoning_max_retries: int = 2
 
-    # -- Embeddings ---------------------------------------------------------
-    embedding_provider: EmbeddingProvider = EmbeddingProvider.HASHING
-    embedding_dimensions: int = 384
-    sentence_transformers_model: str = "all-MiniLM-L6-v2"
-
     # -- Investigation budgets ----------------------------------------------
     # Three independent ceilings, checked in one guard. See ADR-008.
     max_investigation_steps: int = 20
@@ -127,26 +117,12 @@ class Settings(BaseSettings):
 
     # -- Telemetry ingest ---------------------------------------------------
     log_template_similarity: float = 0.5
-    log_template_max_depth: int = 4
     baseline_window_multiplier: int = 6
-    max_log_events_per_batch: int = 5_000
-
-    # -- Retrieval ----------------------------------------------------------
-    retrieval_candidates: int = 60
-    retrieval_top_k: int = 12
-    hybrid_lexical_weight: float = 0.5
 
     # -- Rate limiting and cost ---------------------------------------------
     rate_limit_per_minute: int = 600
     rate_limit_burst: int = 120
     auth_rate_limit_per_minute: int = 12
-    tenant_daily_token_budget: int = 2_000_000
-
-    # -- Background work ----------------------------------------------------
-    embed_worker: bool = True
-    worker_concurrency: int = 4
-    job_lease_seconds: int = 120
-    job_max_attempts: int = 5
 
     # -- Logging ------------------------------------------------------------
     log_level: str = "INFO"
@@ -217,7 +193,7 @@ class Settings(BaseSettings):
             raise ValueError("log_format must be 'json' or 'console'")
         return value
 
-    @field_validator("hybrid_lexical_weight", "log_template_similarity")
+    @field_validator("log_template_similarity")
     @classmethod
     def _unit_interval(cls, value: float) -> float:
         if not 0.0 <= value <= 1.0:

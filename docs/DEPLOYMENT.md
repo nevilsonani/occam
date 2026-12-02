@@ -77,7 +77,6 @@ occam 1.0.0
   database         : postgresql+asyncpg://occam:***@db.internal:5432/occam
   reasoning        : deterministic
   fallback chain   : deterministic
-  embeddings       : hashing
   step budget      : 20
   token budget     : 60,000
   wall-clock budget: 120.0s
