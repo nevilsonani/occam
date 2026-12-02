@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# Local configuration and data
+.env
+.env.local
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite3
+
+# Evaluation output
+eval-results/
+*.eval.json
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.log

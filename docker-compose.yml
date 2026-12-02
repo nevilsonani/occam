@@ -1,0 +1,74 @@
+# Local stack: PostgreSQL, Redis and the API.
+#
+# Migrations run as their own one-shot service that must exit successfully
+# before the API starts. Applying DDL from application startup means N replicas
+# racing to run the same migration, which is a reliable way to corrupt a deploy.
+
+name: occam
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: occam
+      POSTGRES_PASSWORD: occam
+      POSTGRES_DB: occam
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # `pg_isready` answers before the database can actually serve queries, so
+      # the dependent services wait on this rather than on the port opening.
+      test: ["CMD-SHELL", "pg_isready -U occam -d occam"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  cache:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build:
+      context: ./backend
+    environment:
+      OCCAM_DATABASE_URL: postgresql+asyncpg://occam:occam@db:5432/occam
+    command: ["occam", "init-db"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ./backend
+    environment:
+      OCCAM_ENVIRONMENT: development
+      OCCAM_DATABASE_URL: postgresql+asyncpg://occam:occam@db:5432/occam
+      OCCAM_REDIS_URL: redis://cache:6379/0
+      OCCAM_SECRET_KEY: local-development-secret-key-not-for-production-use
+      OCCAM_LOG_FORMAT: console
+      OCCAM_CORS_ORIGINS: http://localhost:3000
+      # The default. Named explicitly so it is obvious that nothing here needs
+      # an API key.
+      OCCAM_REASONING_PROVIDER: deterministic
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  db-data:
