@@ -1,6 +1,6 @@
 # Testing
 
-**204 tests, 75% statement coverage, ~110 seconds.**
+**218 tests, 76% statement coverage, ~40 seconds.**
 
 ```
 unit         147   pure logic: templates, signals, confidence, budgets, credentials

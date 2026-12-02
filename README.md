@@ -216,7 +216,7 @@ framework, no message broker. Each would have to earn its place, and
 
 ## Testing
 
-**204 tests, 75% coverage, ~110 seconds.**
+**218 tests, 76% coverage, ~40 seconds.**
 
 ```
 unit         147   pure logic: templates, signals, confidence, budgets, crypto
