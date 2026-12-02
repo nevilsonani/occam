@@ -9,11 +9,18 @@ One stateless process and one database.
   metric agents ──┼──▶  ┌──────────────┐
   CI/CD hooks ────┘     │     api      │  FastAPI. Stateless. Scale by replicas.
                         └──────┬───────┘
-  on-call ──────────────▶      │
+  on-call ──▶ console ──▶      │         Next.js, static except two dynamic routes
                         ┌──────┴───────┐      ┌──────────────┐
                         │  PostgreSQL  │      │ Redis (opt.) │  shared rate limits
                         └──────────────┘      └──────────────┘
 ```
+
+`NEXT_PUBLIC_API_BASE_URL` is **inlined into the client bundle at build time**,
+so it must be the URL the *browser* can reach — not an internal container
+hostname — and changing it requires a rebuild, not a restart. It must also
+appear in `OCCAM_CORS_ORIGINS` exactly: origins match scheme and host, so
+`https://occam.example.com` does not cover `https://www.occam.example.com`, and
+`localhost` does not cover `127.0.0.1`.
 
 No message broker, no vector database, no separate worker tier. Investigations
 run inline and are bounded by three budgets, so a request cannot hang
@@ -173,6 +180,7 @@ The whole platform runs on free tiers, since nothing needs a paid API:
 |---|---|---|
 | Database | **Neon** free tier | Paste the pooled connection string as-is |
 | API | **Render** free web service | `occam serve`, with `OCCAM_HOST=0.0.0.0` |
+| Console | **Vercel** | Set `NEXT_PUBLIC_API_BASE_URL` to the Render URL, and add that Vercel URL to `OCCAM_CORS_ORIGINS` |
 
 Two caveats specific to free tiers: a sleeping instance makes the first request
 slow, and the free Postgres tiers have modest row limits that `log_events` will

@@ -78,11 +78,13 @@ SYSTEM SAID: bad_deploy @ account-svc  -> CORRECT
 UNCITED CLAIMS: 0 (must be 0)
 ```
 
-Then measure it across the whole suite:
+Then measure it across the whole suite, or open the console:
 
 ```bash
 .venv/bin/occam evaluate     # 21 incidents, scored against known causes
 .venv/bin/occam serve        # API at http://localhost:8000/docs
+
+cd ../frontend && npm install && npm run dev    # console at http://localhost:3000
 ```
 
 ---
@@ -186,10 +188,47 @@ request is recorded, so a report never implies a capability that was not used.
 
 ---
 
+## The console
+
+An eight-screen Next.js operator console sits on the same API. The screen that
+matters is the investigation view, which is built around one idea: **nothing is
+asserted without showing the reader how to check it.**
+
+- Each hypothesis shows its evidence split into what **supports** and what
+  **refutes** it, because a conclusion drawn only from confirmations is the
+  failure mode this project is designed against.
+- Every piece of evidence expands to its **citation** — the literal tool call —
+  so it can be re-run by hand.
+- `stopped_because` is given the same prominence as the verdict. A run that
+  ended on budget must not read like a conclusion.
+- A **Verify citations** button re-executes every cited query and reports what
+  still holds.
+- The evaluation page runs the quality suite live and renders the weak numbers
+  as prominently as the strong ones.
+
+The console mirrors the server's authorisation model rather than inventing its
+own: it asks `/auth/me` for *effective* scopes and hides what the caller cannot
+do. That is purely so the UI does not offer dead ends — the server re-checks
+every scope, so a hidden button is a courtesy, never a control.
+
+```
+app/(app)/
+  page.tsx              overview: what is open, and whether the system is trustworthy
+  incidents/            list, open-an-incident form, and the full investigation view
+  investigations/       every run, kept rather than overwritten
+  telemetry/            log search and ingest
+  topology/             the dependency graph, with direction spelled out
+  evaluation/           measured quality, run on demand
+  settings/             effective scopes, deployment state, API keys
+```
+
+---
+
 ## Architecture
 
 ```
-api/              HTTP, auth, middleware        ─┐
+frontend/         Next.js console                ─┐
+api/              HTTP, auth, middleware         ─┤
 application/      use cases, ports, the agent    │  dependencies point inward
 domain/           pure logic, no IO              │  only
 infrastructure/   DB, engines, stores           ─┘
@@ -207,8 +246,8 @@ which implementation is which.
 the forces, the decision, and what it costs.
 
 **Stack:** Python 3.11 · FastAPI · SQLAlchemy 2 · PostgreSQL (SQLite for dev
-and CI) · Alembic · Docker. Deliberately small: no vector database, no agent
-framework, no message broker. Each would have to earn its place, and
+and CI) · Alembic · Next.js 16 · Tailwind · Docker. Deliberately small: no
+vector database, no agent framework, no message broker, no component library. Each would have to earn its place, and
 [ADR-001](docs/ARCHITECTURE_DECISIONS.md) and
 [ADR-002](docs/ARCHITECTURE_DECISIONS.md) explain why these did not.
 
@@ -299,6 +338,9 @@ Stated plainly, because an unqualified claim is worse than a gap.
   comparison column exists (`occam evaluate --against-baseline`) and is empty.
 - **Rate limiting is per-process.** Correct for one instance; behind N replicas
   each enforces its own share. `OCCAM_REDIS_URL` is the seam.
+- **The console has no automated tests.** It is lint-, type- and build-checked
+  in CI and was verified by hand against a live API, but there is no Playwright
+  suite. The backend carries the test weight.
 - **No SSO, no MFA.** Local accounts and API keys.
 - **Not penetration tested.** The security tests assert the controls the design
   intends; that is not an adversarial review.

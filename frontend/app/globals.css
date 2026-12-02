@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  @apply bg-paper text-ink antialiased;
+}
+
+/* Operator-supplied service names and log lines appear in tables. Without
+   this, one long unbroken token stretches a column past the viewport. */
+.break-anywhere {
+  overflow-wrap: anywhere;
+}
