@@ -263,3 +263,65 @@ index configuration.
 **Cost.** Two implementations of two ports, and some query construction that
 cannot be shared. Paid back the first time the approximate index is
 misconfigured and the exact scan catches it.
+
+---
+
+## ADR-010 — Triage widens to the dependency closure, not the reported services
+
+**Status:** accepted (discovered during evaluation)
+
+**Context.** An incident names the services where someone *noticed* the
+problem. The original triage phase measured exactly those.
+
+Evaluation found that every `cascading_failure` case failed. The reason was not
+a scoring bug: a database falls over, the ticket says "checkout is broken", and
+the database was never measured. No measurement means no signal, no signal
+means no hypothesis — the originating service could not be reasoned about at
+all, and the investigation confidently blamed the service that was merely
+reporting the symptom.
+
+**Decision.** Triage measures the reported services **plus their transitive
+dependencies**, bounded at 25 services.
+
+**Why.** It matches what an on-call engineer actually does — nobody limits
+themselves to the services in the ticket. And the asymmetry is stark: measuring
+a healthy service costs one row in a result set, while failing to measure the
+broken one costs the entire investigation.
+
+**Cost.** More services measured per incident, so the opening call is larger.
+The bound keeps it from scanning a whole estate, at the price of a deep graph
+being truncated — which would reintroduce the original failure for a
+sufficiently long dependency chain.
+
+---
+
+## ADR-011 — The leading hypothesis must survive falsification before the loop may stop
+
+**Status:** accepted (discovered during evaluation)
+
+**Context.** The loop could exit early once a hypothesis was decisively ahead.
+That is a sensible optimisation and it made the FALSIFY phase decorative: in
+practice the exit fired before falsification ever ran.
+
+Evaluation showed the consequence. A `dependency_failure` case contained a
+planted decoy deploy on the symptom service. The engine found the deploy, found
+novel errors in the same service, scored a confident `bad_deploy`, cleared the
+margin, and stopped — never asking the one question that would have killed it
+("did the errors start before the deploy landed?").
+
+**Decision.** An early exit requires three conditions: the leader has evidence,
+the leader has been **probed for falsification**, and the margin is decisive.
+
+**Why.** Falsification is the only phase that can distinguish a correct answer
+from a plausible one, because confirming evidence accumulates for coincidences
+just as readily as for causes. An optimisation that skips it is not an
+optimisation; it is a removal of the control.
+
+This pairs with the scoring asymmetry — a refutation moves belief ~1.6× as far
+as an equivalent confirmation — for the same reason: you can confirm a wrong
+hypothesis by accident, but rarely disprove a right one.
+
+**Cost.** Investigations run longer. Mean steps went from roughly 4 to 9 of a
+20-step budget. On these cases that is cheap; on a deployment where each tool
+call hits an expensive data warehouse it would need a cost-aware probe
+selection rather than always probing.
