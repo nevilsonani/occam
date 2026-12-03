@@ -77,36 +77,43 @@ export function VerdictBanner({ investigation }: { investigation: Investigation 
   };
 
   return (
+    // Two columns on wide screens. The narrative is prose and belongs at a
+    // readable measure, but a measure-capped paragraph inside a full-width
+    // tinted card leaves a large empty panel beside it. The run's own facts
+    // fill that column instead of nothing.
     <div className={`overflow-hidden rounded-card border ${surface[tone]}`}>
-      <div className="px-5 py-4">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-col gap-5 px-5 py-4 lg:flex-row lg:gap-8">
+        <div className="min-w-0 flex-1">
           <Pill tone={tone}>{humanise(verdict)}</Pill>
-          <span className={`text-xs ${quiet[tone]}`}>
-            engine <span className="font-mono">{investigation.engine_used}</span>
-          </span>
+          <p className="mt-2.5 max-w-measure text-base leading-relaxed text-ink">
+            {investigation.narrative || explanation[verdict] || "No narrative was produced."}
+          </p>
         </div>
 
-        {/* The narrative is the only long-form prose in the console. Capped at
-            a readable measure — it was previously running the full width of a
-            1000px container, which is roughly 150 characters a line. */}
-        <p className="mt-2.5 max-w-measure text-base leading-relaxed text-ink">
-          {investigation.narrative || explanation[verdict] || "No narrative was produced."}
-        </p>
+        <dl
+          className={`shrink-0 space-y-3 border-t pt-4 lg:w-56 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 ${rule[tone]}`}
+        >
+          <div>
+            <dt className={`text-2xs font-semibold uppercase tracking-[0.06em] ${quiet[tone]}`}>
+              Engine
+            </dt>
+            <dd className="mt-1 font-mono text-xs text-ink">{investigation.engine_used}</dd>
+          </div>
+          {investigation.stopped_because && (
+            // Given equal weight to the verdict on purpose. "Stopped because
+            // the step budget ran out" and "stopped because it was decided"
+            // are very different claims and must not look the same.
+            <div>
+              <dt className={`text-2xs font-semibold uppercase tracking-[0.06em] ${quiet[tone]}`}>
+                Why it stopped
+              </dt>
+              <dd className={`mt-1 text-xs leading-relaxed ${quiet[tone]}`}>
+                {investigation.stopped_because}
+              </dd>
+            </div>
+          )}
+        </dl>
       </div>
-
-      {investigation.stopped_because && (
-        // Given equal weight to the verdict on purpose. "Stopped because the
-        // step budget ran out" and "stopped because it was decided" are very
-        // different claims and must not look the same.
-        <div className={`flex items-start gap-2 border-t px-5 py-3 ${rule[tone]}`}>
-          <span className={`text-2xs font-semibold uppercase tracking-[0.06em] ${quiet[tone]}`}>
-            Why it stopped
-          </span>
-          <span className={`max-w-measure text-xs leading-relaxed ${quiet[tone]}`}>
-            {investigation.stopped_because}
-          </span>
-        </div>
-      )}
     </div>
   );
 }
@@ -306,7 +313,7 @@ export function HypothesisCard({
 
         {hypothesis.falsification_probe && (
           <div className="mt-3.5 flex items-start gap-2 rounded-lg bg-caution-wash px-3 py-2.5">
-            <Icon name="investigation" className="mt-px h-3.5 w-3.5 text-caution" />
+            <Icon name="probe" className="mt-px h-3.5 w-3.5 text-caution" />
             <p className="max-w-measure text-xs leading-relaxed text-caution">
               <span className="font-semibold">Falsification probe.</span>{" "}
               {hypothesis.falsification_probe}

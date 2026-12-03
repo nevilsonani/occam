@@ -12,7 +12,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { useSession } from "@/components/session";
-import { Sidebar } from "@/components/shell";
+import { MobileNav, Sidebar } from "@/components/shell";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useSession();
@@ -35,9 +35,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     // scrolls away is the thing operators lose their place in.
     <div className="flex h-screen overflow-hidden">
       <Sidebar />
-      <main className="flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="mx-auto max-w-6xl px-6 py-8 lg:px-10 lg:py-10">{children}</div>
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <MobileNav />
+        <main className="flex-1 overflow-y-auto overflow-x-hidden">
+          <div className="mx-auto max-w-6xl px-5 py-7 sm:px-6 lg:px-10 lg:py-10">
+            {children}
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

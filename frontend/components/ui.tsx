@@ -44,7 +44,9 @@ type IconName =
   | "plus"
   | "copy"
   | "refresh"
-  | "external";
+  | "external"
+  | "probe"
+  | "menu";
 
 const PATHS: Record<IconName, ReactNode> = {
   overview: (
@@ -123,6 +125,19 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M11 4h5v5" />
       <path d="M15.5 4.5 9 11" />
       <path d="M15 12v3.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5H8" />
+    </>
+  ),
+  // A crosshair, for the attempt to disprove. A magnifying glass means
+  // "look closer"; this one means "aim at it and see if it holds".
+  probe: (
+    <>
+      <circle cx="10" cy="10" r="4.25" />
+      <path d="M10 2.5v2.25M10 15.25v2.25M17.5 10h-2.25M4.75 10H2.5" />
+    </>
+  ),
+  menu: (
+    <>
+      <path d="M3.5 6h13M3.5 10h13M3.5 14h13" />
     </>
   ),
 };
