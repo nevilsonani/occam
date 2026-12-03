@@ -15,7 +15,7 @@ import {
   Card,
   Empty,
   ErrorNote,
-  Loading,
+  Skeleton,
   PageHeader,
   Pill,
   Table,
@@ -52,7 +52,7 @@ export default function InvestigationsPage() {
 
       <Card title="Runs" hint={`${runs.data?.count ?? 0} total`}>
         {runs.initial ? (
-          <Loading />
+          <Skeleton rows={4} />
         ) : runs.error ? (
           <ErrorNote error={runs.error} onRetry={runs.reload} />
         ) : items.length === 0 ? (

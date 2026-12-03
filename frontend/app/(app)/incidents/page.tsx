@@ -19,7 +19,7 @@ import {
   Empty,
   ErrorNote,
   Field,
-  Loading,
+  Skeleton,
   PageHeader,
   Pill,
   Table,
@@ -105,7 +105,7 @@ export default function IncidentsPage() {
         }
       >
         {incidents.initial ? (
-          <Loading />
+          <Skeleton rows={4} />
         ) : incidents.error ? (
           <ErrorNote error={incidents.error} onRetry={incidents.reload} />
         ) : items.length === 0 ? (

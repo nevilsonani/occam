@@ -23,7 +23,7 @@ import {
   Empty,
   ErrorNote,
   Icon,
-  Loading,
+  Skeleton,
   PageHeader,
   Table,
   Td,
@@ -191,7 +191,7 @@ export default function TopologyPage() {
 
       <Card title="Services" hint="Every name mentioned, as a caller or a callee.">
         {readiness.initial ? (
-          <Loading />
+          <Skeleton rows={4} />
         ) : services.length === 0 ? (
           <Empty title="No services" />
         ) : (

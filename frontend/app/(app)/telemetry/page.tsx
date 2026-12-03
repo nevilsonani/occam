@@ -17,7 +17,7 @@ import {
   Empty,
   ErrorNote,
   Field,
-  Loading,
+  Skeleton,
   PageHeader,
   Pill,
   Table,
@@ -149,7 +149,7 @@ export default function TelemetryPage() {
         }
       >
         {results.initial ? (
-          <Loading />
+          <Skeleton rows={5} />
         ) : results.error ? (
           <ErrorNote error={results.error} onRetry={results.reload} />
         ) : hits.length === 0 ? (
