@@ -22,6 +22,7 @@ import {
   Card,
   Empty,
   ErrorNote,
+  Icon,
   Loading,
   PageHeader,
   Table,
@@ -111,7 +112,7 @@ export default function TopologyPage() {
 
       {readiness.error && <ErrorNote error={readiness.error} onRetry={readiness.reload} />}
 
-      <div className="rounded-xl border border-brand/20 bg-brand-wash px-5 py-4">
+      <div className="rounded-card border border-brand/20 bg-brand-wash px-5 py-4">
         <p className="text-sm font-medium text-brand-deep">Direction matters</p>
         <p className="mt-1 text-xs leading-relaxed text-brand-deep/80">
           Each key is a <strong>caller</strong>; its array lists the services it{" "}
@@ -217,7 +218,7 @@ export default function TopologyPage() {
             })}
           </div>
         )}
-        <p className="border-t border-paper-line px-5 py-3 text-[11px] text-ink-muted">
+        <p className="border-t border-paper-line px-5 py-3 text-2xs text-ink-muted">
           Amber services call nothing — they are leaves, and a failure that starts
           anywhere usually starts at one. Services are also discovered automatically
           from ingested telemetry, so a name you never declared can still appear in an

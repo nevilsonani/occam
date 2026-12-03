@@ -45,7 +45,7 @@ export default function SettingsPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Your access" hint="Exactly what the server enforces.">
-          <dl className="divide-y divide-paper-line">
+          <dl className="divide-y divide-paper-line-soft">
             {[
               ["Name", user?.name || "—"],
               ["Email", user?.email || "—"],
@@ -54,7 +54,7 @@ export default function SettingsPage() {
               ["Workspace", user?.tenant_id || "—"],
             ].map(([label, value]) => (
               <div key={label} className="flex items-baseline justify-between gap-4 px-5 py-2.5">
-                <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                <dt className="text-2xs font-semibold uppercase tracking-wide text-ink-muted">
                   {label}
                 </dt>
                 <dd className="truncate font-mono text-xs text-ink-soft">{value}</dd>
@@ -63,20 +63,20 @@ export default function SettingsPage() {
           </dl>
 
           <div className="border-t border-paper-line px-5 py-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+            <p className="text-2xs font-semibold uppercase tracking-wide text-ink-muted">
               Effective scopes ({user?.scopes.length ?? 0})
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {(user?.scopes ?? []).map((scope) => (
                 <span
                   key={scope}
-                  className="rounded bg-paper px-1.5 py-0.5 font-mono text-[11px] text-ink-soft"
+                  className="rounded bg-paper px-1.5 py-0.5 font-mono text-2xs text-ink-soft"
                 >
                   {scope}
                 </span>
               ))}
             </div>
-            <p className="mt-2.5 text-[11px] leading-relaxed text-ink-muted">
+            <p className="mt-2.5 text-2xs leading-relaxed text-ink-muted">
               A credential&apos;s scopes are its role&apos;s set intersected with any
               grants — they narrow, never widen. If they unioned, minting a key would be
               a way to grant yourself anything.
@@ -89,7 +89,7 @@ export default function SettingsPage() {
             <ErrorNote error={readiness.error} onRetry={readiness.reload} />
           ) : (
             <>
-              <dl className="divide-y divide-paper-line">
+              <dl className="divide-y divide-paper-line-soft">
                 <Row label="API base" value={API_BASE_URL} />
                 <Row label="Status" value={readiness.data?.status ?? "…"} />
                 <Row label="Database" value={readiness.data?.database ?? "…"} />
@@ -109,18 +109,18 @@ export default function SettingsPage() {
                     "a model engine is configured" branch while loading, which
                     stated something false about the deployment. */}
                 {!readiness.data ? (
-                  <p className="text-[11px] text-ink-muted">
+                  <p className="text-2xs text-ink-muted">
                     Checking what this deployment is running…
                   </p>
                 ) : readiness.data.reasoning_engine === "deterministic" ? (
-                  <p className="text-[11px] leading-relaxed text-ink-muted">
+                  <p className="text-2xs leading-relaxed text-ink-muted">
                     Running the <strong>deterministic</strong> engine: explicit rules over
                     statistical signals. No API key needed, and it is also the baseline
                     the evaluation measures every other engine against. A model engine
                     runs alongside it and falls back to it on timeout or malformed output.
                   </p>
                 ) : (
-                  <p className="text-[11px] leading-relaxed text-ink-muted">
+                  <p className="text-2xs leading-relaxed text-ink-muted">
                     A model engine is configured. The list above shows which engines
                     actually answer a health check — if the configured one is missing,
                     this deployment is silently serving the deterministic baseline.
@@ -130,7 +130,7 @@ export default function SettingsPage() {
                 {(readiness.data?.configuration_problems.length ?? 0) > 0 && (
                   <ul className="mt-3 space-y-1">
                     {readiness.data!.configuration_problems.map((problem) => (
-                      <li key={problem} className="text-[11px] text-caution">
+                      <li key={problem} className="text-2xs text-caution">
                         · {problem}
                       </li>
                     ))}
@@ -150,7 +150,7 @@ export default function SettingsPage() {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 px-5 py-2.5">
-      <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+      <dt className="text-2xs font-semibold uppercase tracking-wide text-ink-muted">
         {label}
       </dt>
       <dd className="truncate font-mono text-xs text-ink-soft">{value}</dd>
@@ -220,11 +220,11 @@ function ApiKeyPanel() {
           <p className="text-xs font-medium text-caution">
             Copy this now — it is shown once and never again.
           </p>
-          <p className="mt-1.5 text-[11px] text-caution/80">
+          <p className="mt-1.5 text-2xs text-caution/80">
             Only a hash is stored, so there is no endpoint that could return it.
           </p>
           <div className="mt-2 flex items-center gap-2">
-            <code className="flex-1 break-all rounded bg-white px-2.5 py-1.5 font-mono text-[11px] text-ink">
+            <code className="flex-1 break-all rounded bg-white px-2.5 py-1.5 font-mono text-2xs text-ink">
               {created.secret}
             </code>
             <Button
@@ -240,24 +240,24 @@ function ApiKeyPanel() {
         </div>
       )}
 
-      <div className="border-t border-paper-line">
+      <div className="border-t border-paper-line-soft">
         <Table head={["Usage"]}>
           <tr>
             <Td>
               <p className="text-xs text-ink-muted">Send it as a header on every request:</p>
-              <pre className="mt-2 overflow-x-auto rounded bg-ink px-3 py-2 font-mono text-[11px] text-paper">
+              <pre className="mt-2 overflow-x-auto rounded bg-ink px-3 py-2 font-mono text-2xs text-paper">
                 {`curl -X POST ${API_BASE_URL}/api/v1/telemetry/logs \\
   -H "X-API-Key: ock_..." \\
   -H "Content-Type: application/json" \\
   -d '{"lines":[{"service":"checkout-svc","timestamp":"...","severity":"ERROR","message":"..."}]}'`}
               </pre>
-              <p className="mt-2 text-[11px] text-ink-muted">
+              <p className="mt-2 text-2xs text-ink-muted">
                 A <Pill tone="neutral">viewer</Pill> key can read but not ingest. Telemetry
                 ingest needs <code className="font-mono">telemetry:ingest</code>, which{" "}
                 <Pill tone="neutral">sre</Pill> and above hold.
               </p>
               {created && (
-                <p className="mt-2 text-[11px] text-ink-muted">
+                <p className="mt-2 text-2xs text-ink-muted">
                   Created {dateTime(created.created_at)}.
                 </p>
               )}

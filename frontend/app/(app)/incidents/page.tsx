@@ -92,7 +92,7 @@ export default function IncidentsPage() {
                   setStatus(value);
                   setOffset(0);
                 }}
-                className={`rounded-full px-2.5 py-1 text-[11px] transition ${
+                className={`rounded-full px-2.5 py-1 text-2xs transition ${
                   status === value
                     ? "bg-ink text-white"
                     : "bg-paper text-ink-muted hover:bg-paper-line"

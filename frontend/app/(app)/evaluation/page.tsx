@@ -144,7 +144,7 @@ export default function EvaluationPage() {
         }
       />
 
-      <div className="rounded-xl border border-paper-line bg-white px-5 py-4">
+      <div className="rounded-card border border-paper-line bg-white px-5 py-4">
         <p className="text-sm font-medium text-ink">How this is possible</p>
         <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
           A generator builds a service topology, produces realistic baseline telemetry,
@@ -223,7 +223,7 @@ export default function EvaluationPage() {
             title="Full report"
             hint="Every case in the suite, including the ones that did not land exactly."
           >
-            <pre className="overflow-x-auto px-5 py-4 font-mono text-[11px] leading-relaxed text-ink-soft">
+            <pre className="overflow-x-auto px-5 py-4 font-mono text-2xs leading-relaxed text-ink-soft">
               {run?.report}
             </pre>
           </Card>
@@ -299,7 +299,7 @@ function MetricBar({ row, value }: { row: MetricRow; value: number }) {
       <div className="mt-2">
         <Meter value={row.inverted ? 1 - value : value} tone={tone} />
       </div>
-      <p className="mt-1.5 text-[11px] leading-relaxed text-ink-muted">{row.detail}</p>
+      <p className="mt-1.5 text-2xs leading-relaxed text-ink-muted">{row.detail}</p>
     </div>
   );
 }

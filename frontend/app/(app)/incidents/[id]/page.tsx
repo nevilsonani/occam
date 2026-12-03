@@ -23,6 +23,7 @@ import {
   VerifyPanel,
 } from "@/components/investigation";
 import {
+  BackLink,
   Button,
   Card,
   Empty,
@@ -82,38 +83,43 @@ export default function IncidentDetailPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <PageHeader
-          back={
-            <Link href="/incidents">
-              <BackLink>Incidents</BackLink>
-            </Link>
-          }
-            title={incident.title}
-            hint={incident.symptom}
-            action={
-              can("investigations:run") && (
-                <Button
-                  variant="secondary"
-                  onClick={reinvestigate}
-                  busy={busy === "investigate"}
-                >
-                  Re-investigate
-                </Button>
-              )
-            }
-          />
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
-        <Pill tone={statusTone(incident.status)}>{humanise(incident.status)}</Pill>
-        <span>{windowRange(incident.window_start, incident.window_end)}</span>
-        {incident.affected_services.length > 0 && (
-          <span className="font-mono">{incident.affected_services.join(", ")}</span>
-        )}
-        <span>opened {dateTime(incident.opened_at)}</span>
-      </div>
+      <PageHeader
+        back={
+          <Link href="/incidents">
+            <BackLink>Incidents</BackLink>
+          </Link>
+        }
+        title={incident.title}
+        hint={incident.symptom}
+        meta={
+          <>
+            <Pill tone={statusTone(incident.status)}>{humanise(incident.status)}</Pill>
+            <span className="text-xs text-ink-muted">
+              {windowRange(incident.window_start, incident.window_end)}
+            </span>
+            {incident.affected_services.length > 0 && (
+              <span className="font-mono text-xs text-ink-soft">
+                {incident.affected_services.join(", ")}
+              </span>
+            )}
+            <span className="text-xs text-ink-muted">
+              opened {dateTime(incident.opened_at)}
+            </span>
+          </>
+        }
+        action={
+          can("investigations:run") && (
+            <Button
+              variant="secondary"
+              icon="refresh"
+              onClick={reinvestigate}
+              busy={busy === "investigate"}
+            >
+              Re-investigate
+            </Button>
+          )
+        }
+      />
 
       {actionError && <ErrorNote error={actionError} />}
 
@@ -238,7 +244,7 @@ function ConfirmPanel({
           {suggestion && (
             // Whether the system agreed with the human is the single most
             // useful number a deployment accumulates.
-            <p className="mt-2 text-[11px] text-ink-muted">
+            <p className="mt-2 text-2xs text-ink-muted">
               The system said{" "}
               <span className="font-mono">
                 {humanise(suggestion.cause)} @ {suggestion.service}

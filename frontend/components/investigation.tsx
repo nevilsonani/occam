@@ -151,7 +151,7 @@ export function Trajectory({ investigation }: { investigation: Investigation }) 
       title="Trajectory"
       hint="Every tool call the investigation made, in order. Triage always comes first."
     >
-      <ol className="divide-y divide-paper-line">
+      <ol className="divide-y divide-paper-line-soft">
         {investigation.trajectory.map((step, index) => (
           <li key={`${step.sequence}-${index}`} className="flex gap-4 px-5 py-3">
             <span className="mt-0.5 w-6 shrink-0 text-right font-mono text-xs text-ink-muted">
@@ -171,17 +171,17 @@ export function Trajectory({ investigation }: { investigation: Investigation }) 
                 {step.error && <Pill tone="refutes">error</Pill>}
               </div>
 
-              <p className="mt-1 truncate font-mono text-[11px] text-ink-muted">
+              <p className="mt-1 truncate font-mono text-2xs text-ink-muted">
                 {Object.keys(step.arguments).length
                   ? JSON.stringify(step.arguments)
                   : "no arguments"}
               </p>
 
               {step.error && (
-                <p className="mt-1 text-[11px] text-refutes">{step.error}</p>
+                <p className="mt-1 text-2xs text-refutes">{step.error}</p>
               )}
             </div>
-            <span className="shrink-0 font-mono text-[11px] text-ink-muted">
+            <span className="shrink-0 font-mono text-2xs text-ink-muted">
               {duration(step.duration_ms)}
             </span>
           </li>
@@ -361,7 +361,7 @@ export function Findings({ investigation }: { investigation: Investigation }) {
       title="Findings"
       hint="Every claim lists the evidence it rests on. An uncited claim is dropped before it reaches here."
     >
-      <ol className="divide-y divide-paper-line">
+      <ol className="divide-y divide-paper-line-soft">
         {investigation.findings.map((finding) => (
           <li key={finding.finding_id} className="px-5 py-3.5">
             <div className="flex items-start justify-between gap-4">
@@ -372,7 +372,7 @@ export function Findings({ investigation }: { investigation: Investigation }) {
             </div>
             <ul className="mt-2 space-y-0.5">
               {finding.evidence_ids.map((id) => (
-                <li key={id} className="font-mono text-[11px] text-ink-muted">
+                <li key={id} className="font-mono text-2xs text-ink-muted">
                   ↳ {byId.get(id)?.citation ?? id}
                 </li>
               ))}
@@ -441,7 +441,7 @@ export function VerifyPanel({ investigationId }: { investigationId: string }) {
             {report.results.map((result) => (
               <li
                 key={result.evidence_id}
-                className="flex items-center gap-2 font-mono text-[11px]"
+                className="flex items-center gap-2 font-mono text-2xs"
               >
                 <span
                   className={
@@ -471,10 +471,10 @@ export function InvestigationMeta({ investigation }: { investigation: Investigat
   ];
   return (
     <Card title="Run">
-      <dl className="divide-y divide-paper-line">
+      <dl className="divide-y divide-paper-line-soft">
         {rows.map(([label, value]) => (
           <div key={label} className="flex items-baseline justify-between gap-4 px-5 py-2.5">
-            <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+            <dt className="text-2xs font-semibold uppercase tracking-wide text-ink-muted">
               {label}
             </dt>
             <dd className="truncate font-mono text-xs text-ink-soft">{value}</dd>

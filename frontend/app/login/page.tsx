@@ -132,8 +132,8 @@ export default function LoginPage() {
           {apiReachable === false && (
             <div className="mt-5 rounded-lg border border-refutes/25 bg-refutes-wash px-4 py-3">
               <p className="text-sm font-medium text-refutes">The API is not reachable.</p>
-              <p className="mt-1 font-mono text-[11px] text-refutes/80">{API_BASE_URL}</p>
-              <p className="mt-1.5 text-[11px] text-refutes/80">
+              <p className="mt-1 font-mono text-2xs text-refutes/80">{API_BASE_URL}</p>
+              <p className="mt-1.5 text-2xs text-refutes/80">
                 Nothing answered at that address. Signing in will not work until it
                 does — contact whoever operates this deployment.
               </p>
@@ -144,7 +144,7 @@ export default function LoginPage() {
             <div className="mt-5 rounded-lg border border-refutes/25 bg-refutes-wash px-4 py-3">
               <p className="text-sm font-medium text-refutes">{error.message}</p>
               {error.correlationId && (
-                <p className="mt-1 font-mono text-[11px] text-refutes/80">
+                <p className="mt-1 font-mono text-2xs text-refutes/80">
                   {error.correlationId}
                 </p>
               )}
