@@ -30,7 +30,7 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Occam — root-cause analysis",
+  title: "Occam — Root Cause Analysis",
   description:
     "Evidence-grounded incident root-cause analysis. Every claim carries a re-executable query.",
 };
