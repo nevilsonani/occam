@@ -297,6 +297,19 @@ export const inputClass =
   "focus:border-brand focus:outline-none focus:ring-[3px] focus:ring-brand/15 " +
   "disabled:cursor-not-allowed disabled:bg-paper disabled:text-ink-faint";
 
+/**
+ * For the textareas that hold JSON rather than prose.
+ *
+ * A sunken surface instead of a raised one, because this is a well you type
+ * into rather than a field you fill, and `resize-y` so dragging it taller
+ * cannot break the column it lives in.
+ */
+export const codeAreaClass =
+  "w-full resize-y rounded-lg border border-paper-line bg-paper-sunken px-3.5 py-3 font-mono text-xs leading-[1.7] text-ink transition-colors " +
+  "placeholder:text-ink-faint hover:border-ink-faint/40 " +
+  "focus:border-brand focus:bg-paper-raised focus:outline-none focus:ring-[3px] focus:ring-brand/15 " +
+  "disabled:cursor-not-allowed disabled:text-ink-faint";
+
 export function Field({
   label,
   hint,

@@ -27,7 +27,7 @@ import {
   PageHeader,
   Table,
   Td,
-  inputClass,
+  codeAreaClass,
 } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Readiness, TopologyResponse } from "@/lib/types";
@@ -112,18 +112,30 @@ export default function TopologyPage() {
 
       {readiness.error && <ErrorNote error={readiness.error} onRetry={readiness.reload} />}
 
-      <div className="rounded-card border border-brand/20 bg-brand-wash px-5 py-4">
-        <p className="text-sm font-medium text-brand-deep">Direction matters</p>
-        <p className="mt-1 text-xs leading-relaxed text-brand-deep/80">
-          Each key is a <strong>caller</strong>; its array lists the services it{" "}
-          <strong>calls</strong>. A failure flows from callee to caller, so when{" "}
-          <code className="font-mono">checkout-svc</code> is in pain, the suspects are
-          the services it depends on. Getting this backwards sends every dependency
-          investigation to the wrong place.
-        </p>
+      {/* The rule carried by structure rather than by a paragraph. Direction is
+          the one thing that is easy to enter backwards and impossible to notice
+          afterwards, so it is shown as the shape of the data itself. */}
+      <div className="flex flex-col gap-4 rounded-card border border-paper-line bg-paper-raised px-5 py-4 sm:flex-row sm:items-center sm:gap-8">
+        <div className="shrink-0">
+          <p className="text-sm font-semibold text-ink">Direction matters</p>
+          <p className="mt-1 max-w-measure text-xs leading-relaxed text-ink-muted">
+            Entered backwards, every dependency investigation goes to the wrong place.
+          </p>
+        </div>
+        <div className="flex items-center gap-3 rounded-lg bg-paper-sunken px-3.5 py-2.5 font-mono text-xs ring-1 ring-inset ring-paper-line">
+          <span className="text-ink">&quot;checkout-svc&quot;</span>
+          <span className="text-2xs uppercase tracking-[0.06em] text-ink-faint">calls</span>
+          <Icon name="arrow-right" className="h-3.5 w-3.5 text-ink-faint" />
+          <span className="text-ink">[&quot;ledger-db&quot;]</span>
+          <span className="hidden border-l border-paper-line pl-3 text-2xs normal-case tracking-normal text-ink-muted sm:inline">
+            so a failure flows ledger-db → checkout-svc
+          </span>
+        </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* items-start: each card sizes to its own content. Equal-height columns
+          leave a void under whichever list is shorter. */}
+      <div className="grid items-start gap-6 lg:grid-cols-2">
         <Card
           title="Graph"
           hint="Replaces the stored graph entirely — partial updates drift from reality."
@@ -138,7 +150,7 @@ export default function TopologyPage() {
           {error && <ErrorNote error={error} onDismiss={clearError} />}
           <div className="space-y-3 px-5 py-4">
             <textarea
-              className={`${inputClass} min-h-[280px] font-mono text-xs`}
+              className={`${codeAreaClass} min-h-[280px]`}
               value={raw}
               onChange={(event) => setRaw(event.target.value)}
               spellCheck={false}

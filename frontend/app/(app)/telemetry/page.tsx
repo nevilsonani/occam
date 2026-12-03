@@ -22,6 +22,7 @@ import {
   Pill,
   Table,
   Td,
+  codeAreaClass,
   inputClass,
 } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -233,7 +234,7 @@ function IngestPanel({ onDone }: { onDone: () => void }) {
       {error && <ErrorNote error={error} onDismiss={clearError} />}
       <form onSubmit={submit} className="space-y-3 px-5 py-4">
         <textarea
-          className={`${inputClass} min-h-[160px] font-mono text-xs`}
+          className={`${codeAreaClass} min-h-[160px]`}
           value={raw}
           onChange={(event) => setRaw(event.target.value)}
           spellCheck={false}
