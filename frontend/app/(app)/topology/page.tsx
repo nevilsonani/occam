@@ -122,13 +122,19 @@ export default function TopologyPage() {
             Entered backwards, every dependency investigation goes to the wrong place.
           </p>
         </div>
-        <div className="flex items-center gap-3 rounded-lg bg-paper-sunken px-3.5 py-2.5 font-mono text-xs ring-1 ring-inset ring-paper-line">
-          <span className="text-ink">&quot;checkout-svc&quot;</span>
-          <span className="text-2xs uppercase tracking-[0.06em] text-ink-faint">calls</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-paper-sunken px-3.5 py-2.5 font-mono text-xs ring-1 ring-inset ring-paper-line">
+          <span className="whitespace-nowrap text-ink">&quot;checkout-svc&quot;</span>
+          <span className="whitespace-nowrap text-2xs uppercase tracking-[0.06em] text-ink-faint">
+            calls
+          </span>
           <Icon name="arrow-right" className="h-3.5 w-3.5 text-ink-faint" />
-          <span className="text-ink">[&quot;ledger-db&quot;]</span>
-          <span className="hidden border-l border-paper-line pl-3 text-2xs normal-case tracking-normal text-ink-muted sm:inline">
-            so a failure flows ledger-db → checkout-svc
+          <span className="whitespace-nowrap text-ink">[&quot;ledger-db&quot;]</span>
+          <span className="flex items-center gap-1.5 whitespace-nowrap font-sans text-2xs text-ink-muted">
+            <span className="hidden h-3.5 w-px bg-paper-line sm:block" />
+            failure flows
+            <span className="font-mono">ledger-db</span>
+            <Icon name="arrow-right" className="h-3 w-3" />
+            <span className="font-mono">checkout-svc</span>
           </span>
         </div>
       </div>
