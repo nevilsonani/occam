@@ -83,11 +83,12 @@ export default function IncidentDetailPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/incidents" className="text-xs text-brand hover:text-brand-deep">
-          ← Incidents
-        </Link>
-        <div className="mt-2">
-          <PageHeader
+        <PageHeader
+          back={
+            <Link href="/incidents">
+              <BackLink>Incidents</BackLink>
+            </Link>
+          }
             title={incident.title}
             hint={incident.symptom}
             action={

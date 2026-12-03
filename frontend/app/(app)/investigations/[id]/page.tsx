@@ -14,7 +14,16 @@ import {
   VerdictBanner,
   VerifyPanel,
 } from "@/components/investigation";
-import { Card, Empty, ErrorNote, Loading, PageHeader } from "@/components/ui";
+import {
+  BackLink,
+  Card,
+  CopyId,
+  Empty,
+  ErrorNote,
+  Icon,
+  Loading,
+  PageHeader,
+} from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Investigation } from "@/lib/types";
 import { useResource } from "@/lib/use-resource";
@@ -41,14 +50,20 @@ export default function InvestigationDetailPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/investigations" className="text-xs text-brand hover:text-brand-deep">
-          ← Investigations
-        </Link>
-        <div className="mt-2">
-          <PageHeader title="Investigation" hint={`Incident ${investigation.incident_id}`} />
-        </div>
-      </div>
+      <PageHeader
+        title="Investigation"
+        back={
+          <Link href="/investigations">
+            <BackLink>Investigations</BackLink>
+          </Link>
+        }
+        meta={
+          <>
+            <span className="text-xs text-ink-muted">Incident</span>
+            <CopyId value={investigation.incident_id} label="incident id" />
+          </>
+        }
+      />
 
       <VerdictBanner investigation={investigation} />
       <BudgetStrip investigation={investigation} />
@@ -108,9 +123,10 @@ export default function InvestigationDetailPage({
             <div className="px-5 py-4">
               <Link
                 href={`/incidents/${investigation.incident_id}`}
-                className="text-xs text-brand hover:text-brand-deep"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-deep transition-colors hover:text-brand"
               >
-                Open the incident →
+                Open the incident
+                <Icon name="arrow-right" className="h-3.5 w-3.5" />
               </Link>
             </div>
           </Card>

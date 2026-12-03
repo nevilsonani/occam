@@ -175,7 +175,9 @@ export default function TopologyPage() {
                   <Td mono className="text-xs">
                     {caller}
                   </Td>
-                  <Td className="w-8 text-center text-xs text-ink-muted">→</Td>
+                  <Td className="w-8 text-center">
+                    <Icon name="arrow-right" className="mx-auto h-3.5 w-3.5 text-ink-faint" />
+                  </Td>
                   <Td mono className="text-xs">
                     {callee}
                   </Td>
