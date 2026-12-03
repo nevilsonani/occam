@@ -3,9 +3,10 @@
 /**
  * Sign in, or create a workspace.
  *
- * The readiness strip is deliberate: the most common first-run failure is the
- * API not being up, and "The API is not reachable" with the URL it tried is a
- * far better experience than a login form that silently does nothing.
+ * The page stays quiet when the API is healthy. It speaks up only when the API
+ * cannot be reached, because the most common first-run failure is the API not
+ * being up, and naming the address it tried beats a form that silently does
+ * nothing.
  */
 
 import { useEffect, useState } from "react";
@@ -26,7 +27,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
-  const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [apiReachable, setApiReachable] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function LoginPage() {
     const controller = new AbortController();
     void (async () => {
       try {
-        setReadiness(await api.anonymousGet<Readiness>("/ready", controller.signal));
+        await api.anonymousGet<Readiness>("/ready", controller.signal);
         setApiReachable(true);
       } catch {
         if (!controller.signal.aborted) setApiReachable(false);
@@ -116,13 +116,6 @@ export default function LoginPage() {
           </dl>
         </div>
 
-        <p className="text-[11px] text-white/40">
-          {apiReachable === null
-            ? "checking api…"
-            : apiReachable && readiness
-              ? `api ${readiness.database === "ok" ? "ok" : readiness.database} · engines ${readiness.engines_available.join(", ") || "none"}`
-              : "api unreachable"}
-        </p>
       </section>
 
       <section className="flex flex-1 items-center justify-center px-6 py-12">
@@ -216,11 +209,6 @@ export default function LoginPage() {
               ? "No workspace yet? Create one"
               : "Already have a workspace? Sign in"}
           </button>
-
-          <p className="mt-6 text-[11px] leading-relaxed text-ink-muted">
-            Sessions are token-based and held in this tab only. Repeated failed attempts
-            are rate limited per address.
-          </p>
         </div>
       </section>
     </main>
