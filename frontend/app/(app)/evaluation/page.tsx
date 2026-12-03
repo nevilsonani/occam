@@ -26,7 +26,8 @@ import {
   Meter,
   PageHeader,
   Pill,
-  Stat,
+  Readout,
+  ReadoutRow,
   Table,
   Td,
 } from "@/components/ui";
@@ -177,29 +178,33 @@ export default function EvaluationPage() {
 
       {metrics && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat
+          <ReadoutRow>
+            <Readout
               label="Engine"
               value={metrics.engine}
               hint={
                 metrics.engine === "deterministic" ? "the baseline" : "vs. the baseline"
               }
             />
-            <Stat label="Cases" value={String(metrics.cases)} hint={`${metrics.diagnostic_cases} with a fault, ${metrics.quiet_cases} quiet`} />
-            <Stat
+            <Readout
+              label="Cases"
+              value={String(metrics.cases)}
+              hint={`${metrics.diagnostic_cases} with a fault, ${metrics.quiet_cases} quiet`}
+            />
+            <Readout
               label="Mean steps"
               value={metrics.mean_steps.toFixed(1)}
               hint="per investigation"
             />
-            <Stat
+            <Readout
               label="Mean time"
               value={`${metrics.mean_seconds.toFixed(2)}s`}
               hint="per investigation"
             />
-          </div>
+          </ReadoutRow>
 
           <Card title="Accuracy" hint="Against the injected ground truth.">
-            <div className="divide-y divide-paper-line">
+            <div className="divide-y divide-paper-line-soft">
               {HEADLINE.map((row) => (
                 <MetricBar key={row.key} row={row} value={metrics[row.key] as number} />
               ))}
@@ -207,7 +212,7 @@ export default function EvaluationPage() {
           </Card>
 
           <Card title="Evidence, abstention and cost">
-            <div className="divide-y divide-paper-line">
+            <div className="divide-y divide-paper-line-soft">
               {QUALITY.map((row) => (
                 <MetricBar key={row.key} row={row} value={metrics[row.key] as number} />
               ))}

@@ -31,7 +31,7 @@ import {
 } from "@/lib/format";
 import type { Evidence, Hypothesis, Investigation, VerificationReport } from "@/lib/types";
 import { useAction } from "@/lib/use-resource";
-import { Button, Card, ErrorNote, Meter, Pill, Stat } from "./ui";
+import { Button, Card, ErrorNote, Icon, Meter, Pill, Readout, ReadoutRow } from "./ui";
 
 const PHASE_LABEL: Record<string, string> = {
   triage: "Triage",
@@ -52,37 +52,60 @@ export function VerdictBanner({ investigation }: { investigation: Investigation 
     aborted: "The run could not complete.",
   };
 
-  return (
-    <div
-      className={`rounded-xl border px-5 py-4 ${
-        tone === "supports"
-          ? "border-supports/25 bg-supports-wash"
-          : tone === "caution"
-            ? "border-caution/25 bg-caution-wash"
-            : tone === "refutes"
-              ? "border-refutes/25 bg-refutes-wash"
-              : "border-paper-line bg-paper"
-      }`}
-    >
-      <div className="flex flex-wrap items-center gap-3">
-        <Pill tone={tone}>{humanise(verdict)}</Pill>
-        <span className="text-xs text-ink-muted">
-          engine <span className="font-mono text-ink-soft">{investigation.engine_used}</span>
-        </span>
-      </div>
+  const surface: Record<string, string> = {
+    supports: "border-supports/20 bg-supports-wash",
+    caution: "border-caution/20 bg-caution-wash",
+    refutes: "border-refutes/20 bg-refutes-wash",
+    brand: "border-brand/20 bg-brand-wash",
+    neutral: "border-paper-line bg-paper-raised",
+  };
+  const rule: Record<string, string> = {
+    supports: "border-supports/15",
+    caution: "border-caution/15",
+    refutes: "border-refutes/15",
+    brand: "border-brand/15",
+    neutral: "border-paper-line",
+  };
+  // Secondary text on a tinted surface is tinted from that same hue. Grey on a
+  // coloured wash reads as a styling mistake, because it is one.
+  const quiet: Record<string, string> = {
+    supports: "text-supports/80",
+    caution: "text-caution/80",
+    refutes: "text-refutes/80",
+    brand: "text-brand-deep/80",
+    neutral: "text-ink-muted",
+  };
 
-      <p className="mt-2 text-sm leading-relaxed text-ink">
-        {investigation.narrative || explanation[verdict] || "No narrative was produced."}
-      </p>
+  return (
+    <div className={`overflow-hidden rounded-card border ${surface[tone]}`}>
+      <div className="px-5 py-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Pill tone={tone}>{humanise(verdict)}</Pill>
+          <span className={`text-xs ${quiet[tone]}`}>
+            engine <span className="font-mono">{investigation.engine_used}</span>
+          </span>
+        </div>
+
+        {/* The narrative is the only long-form prose in the console. Capped at
+            a readable measure — it was previously running the full width of a
+            1000px container, which is roughly 150 characters a line. */}
+        <p className="mt-2.5 max-w-measure text-base leading-relaxed text-ink">
+          {investigation.narrative || explanation[verdict] || "No narrative was produced."}
+        </p>
+      </div>
 
       {investigation.stopped_because && (
         // Given equal weight to the verdict on purpose. "Stopped because the
         // step budget ran out" and "stopped because it was decided" are very
         // different claims and must not look the same.
-        <p className="mt-2.5 border-t border-current/10 pt-2.5 text-xs text-ink-muted">
-          <span className="font-medium text-ink-soft">Why it stopped:</span>{" "}
-          {investigation.stopped_because}
-        </p>
+        <div className={`flex items-start gap-2 border-t px-5 py-3 ${rule[tone]}`}>
+          <span className={`text-2xs font-semibold uppercase tracking-[0.06em] ${quiet[tone]}`}>
+            Why it stopped
+          </span>
+          <span className={`max-w-measure text-xs leading-relaxed ${quiet[tone]}`}>
+            {investigation.stopped_because}
+          </span>
+        </div>
       )}
     </div>
   );
@@ -95,21 +118,30 @@ export function BudgetStrip({ investigation }: { investigation: Investigation })
   const seconds = Number(budget.seconds_used ?? 0);
   const tokens = Number(budget.tokens_used ?? 0);
 
+  // Steps are the budget that actually binds — a run cut off mid-thought is a
+  // run whose verdict is suspect, so it gets the warning tone as it fills.
+  const pressure = maxSteps ? steps / maxSteps : 0;
+
   return (
-    <div className="grid gap-3 sm:grid-cols-4">
-      <Stat
+    <ReadoutRow>
+      <Readout
         label="Steps"
         value={maxSteps ? `${steps}/${maxSteps}` : String(steps)}
+        tone={pressure >= 0.9 ? "caution" : "neutral"}
         hint="two reserved for scoring and reporting"
       />
-      <Stat label="Wall clock" value={duration(seconds * 1000)} />
-      <Stat
+      <Readout label="Wall clock" value={duration(seconds * 1000)} hint="end to end" />
+      <Readout
         label="Tokens"
         value={tokens.toLocaleString()}
-        hint={tokens === 0 ? "deterministic engine" : undefined}
+        hint={tokens === 0 ? "none — deterministic engine" : "consumed"}
       />
-      <Stat label="Tool calls" value={String(investigation.trajectory.length)} />
-    </div>
+      <Readout
+        label="Tool calls"
+        value={String(investigation.trajectory.length)}
+        hint="all re-executable"
+      />
+    </ReadoutRow>
   );
 }
 
@@ -167,37 +199,51 @@ export function Trajectory({ investigation }: { investigation: Investigation }) 
 function EvidenceRow({ item }: { item: Evidence }) {
   const [open, setOpen] = useState(false);
   const tone = polarityTone(item.polarity);
-  const mark = item.polarity === "supports" ? "+" : item.polarity === "refutes" ? "−" : "·";
+
+  // Polarity is carried by a drawn mark in a tinted chip, not by a "+" or "−"
+  // typed as text. A character borrowed from the glyph table never sits on the
+  // same optical centre as the sentence beside it.
+  const chip: Record<string, string> = {
+    supports: "bg-supports-wash text-supports",
+    refutes: "bg-refutes-wash text-refutes",
+    caution: "bg-caution-wash text-caution",
+    brand: "bg-brand-wash text-brand-deep",
+    neutral: "bg-paper-sunken text-ink-faint",
+  };
 
   return (
-    <li className="px-5 py-2.5">
+    <li className="group/ev px-5 py-2.5 transition-colors hover:bg-paper/60">
       <div className="flex gap-3">
         <span
-          className={`mt-0.5 w-3 shrink-0 text-center font-mono text-sm ${
-            tone === "supports"
-              ? "text-supports"
-              : tone === "refutes"
-                ? "text-refutes"
-                : "text-ink-muted"
-          }`}
+          aria-label={item.polarity}
+          className={`mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${chip[tone]}`}
         >
-          {mark}
+          <Icon
+            name={
+              item.polarity === "supports" ? "plus" : item.polarity === "refutes" ? "minus" : "check"
+            }
+            className="h-2.5 w-2.5"
+          />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs leading-relaxed text-ink-soft">{item.summary}</p>
+          <p className="max-w-measure text-xs leading-relaxed text-ink-soft">{item.summary}</p>
           <button
             onClick={() => setOpen((value) => !value)}
-            className="mt-1 font-mono text-[11px] text-brand hover:text-brand-deep"
+            aria-expanded={open}
+            className="mt-1 inline-flex items-center gap-1 text-2xs font-medium text-brand-deep transition-colors hover:text-brand"
           >
-            {open ? "hide" : "show"} citation
+            {open ? "Hide" : "Show"} citation
           </button>
 
           {open && (
-            <div className="mt-1.5 rounded-lg bg-paper px-3 py-2">
+            <div className="animate-rise-in mt-2 rounded-lg border border-paper-line bg-paper px-3 py-2.5">
               {/* The literal call, so a reader can re-run it themselves. */}
-              <p className="break-all font-mono text-[11px] text-ink-soft">{item.citation}</p>
-              <p className="mt-1 font-mono text-[10px] text-ink-muted">
-                digest {item.result_digest.slice(0, 16)}… · weight {item.weight.toFixed(2)}
+              <p className="break-all font-mono text-2xs leading-relaxed text-ink-soft">
+                {item.citation}
+              </p>
+              <p className="mt-1.5 flex flex-wrap gap-x-3 font-mono text-2xs text-ink-faint">
+                <span>digest {item.result_digest.slice(0, 16)}…</span>
+                <span>weight {item.weight.toFixed(2)}</span>
               </p>
             </div>
           )}
@@ -218,62 +264,67 @@ export function HypothesisCard({
   const refuting = hypothesis.evidence.filter((item) => item.polarity === "refutes");
   const neutral = hypothesis.evidence.filter((item) => item.polarity === "neutral");
 
-  return (
-    <Card className={rank === 0 ? "ring-1 ring-brand/20" : ""}>
-      <div className="px-5 py-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <Pill tone="brand">{humanise(hypothesis.cause_class)}</Pill>
-              <span className="font-mono text-xs text-ink">{hypothesis.service}</span>
-              <Pill tone={statusTone(hypothesis.status)}>{humanise(hypothesis.status)}</Pill>
-              {rank === 0 && <Pill tone="brand">leading</Pill>}
-            </div>
-            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-              {hypothesis.statement}
-            </p>
-          </div>
+  const refuted = hypothesis.status === "refuted";
 
-          <div className="w-32 shrink-0">
-            <p
-              className={`text-right font-mono text-xl ${
-                confidenceTone(hypothesis.confidence) === "supports"
-                  ? "text-supports"
-                  : confidenceTone(hypothesis.confidence) === "caution"
-                    ? "text-caution"
-                    : "text-ink-muted"
-              }`}
-            >
-              {percent(hypothesis.confidence)}
-            </p>
-            <div className="mt-1.5">
-              <Meter
-                value={hypothesis.confidence}
-                tone={confidenceTone(hypothesis.confidence)}
-              />
-            </div>
-            <p className="mt-1 text-right text-[10px] text-ink-muted">
-              from a {percent(hypothesis.prior)} prior
-            </p>
+  return (
+    <Card
+      className={
+        rank === 0
+          ? "border-brand/30"
+          : refuted
+            ? // A refuted hypothesis is kept on the page deliberately, but it
+              // should not compete with the ones still standing.
+              "opacity-80"
+            : ""
+      }
+    >
+      <div className="px-5 py-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Pill tone="brand">{humanise(hypothesis.cause_class)}</Pill>
+          <span className="font-mono text-xs font-medium text-ink">{hypothesis.service}</span>
+          <Pill tone={statusTone(hypothesis.status)}>{humanise(hypothesis.status)}</Pill>
+          {rank === 0 && <Pill tone="brand">leading</Pill>}
+        </div>
+
+        <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
+          <p className="min-w-0 max-w-measure flex-1 text-sm leading-relaxed text-ink-soft">
+            {hypothesis.statement}
+          </p>
+
+          {/* The figure sits on the track it measures, with its provenance
+              directly beneath. It used to float centred above the bar, which
+              reads as a widget that was never finished. */}
+          <div className="w-full shrink-0 sm:w-40">
+            <Meter
+              value={hypothesis.confidence}
+              tone={confidenceTone(hypothesis.confidence)}
+              label={percent(hypothesis.confidence)}
+              caption={`from ${percent(hypothesis.prior)}`}
+            />
           </div>
         </div>
 
         {hypothesis.falsification_probe && (
-          <p className="mt-3 rounded-lg bg-caution-wash px-3 py-2 text-[11px] leading-relaxed text-caution">
-            <span className="font-semibold">Falsification probe:</span>{" "}
-            {hypothesis.falsification_probe}
-          </p>
+          <div className="mt-3.5 flex items-start gap-2 rounded-lg bg-caution-wash px-3 py-2.5">
+            <Icon name="investigation" className="mt-px h-3.5 w-3.5 text-caution" />
+            <p className="max-w-measure text-xs leading-relaxed text-caution">
+              <span className="font-semibold">Falsification probe.</span>{" "}
+              {hypothesis.falsification_probe}
+            </p>
+          </div>
         )}
       </div>
 
       {hypothesis.evidence.length > 0 && (
-        <div className="border-t border-paper-line">
-          <div className="flex items-center gap-3 px-5 pt-3 text-[11px] text-ink-muted">
+        <div className="border-t border-paper-line-soft bg-paper/40">
+          <div className="flex items-center gap-4 px-5 pt-3 text-2xs font-medium">
             <span className="text-supports">{supporting.length} supporting</span>
-            <span className="text-refutes">{refuting.length} refuting</span>
-            {neutral.length > 0 && <span>{neutral.length} neutral</span>}
+            <span className={refuting.length > 0 ? "text-refutes" : "text-ink-faint"}>
+              {refuting.length} refuting
+            </span>
+            {neutral.length > 0 && <span className="text-ink-muted">{neutral.length} neutral</span>}
           </div>
-          <ul className="divide-y divide-paper-line py-1">
+          <ul className="divide-y divide-paper-line-soft py-1">
             {[...supporting, ...refuting, ...neutral].map((item) => (
               <EvidenceRow key={item.evidence_id} item={item} />
             ))}
@@ -282,7 +333,7 @@ export function HypothesisCard({
       )}
 
       {hypothesis.evidence.length === 0 && (
-        <p className="border-t border-paper-line px-5 py-3 text-[11px] text-ink-muted">
+        <p className="max-w-measure border-t border-paper-line-soft px-5 py-3 text-xs leading-relaxed text-ink-muted">
           No evidence was gathered for this hypothesis, so its confidence is still its
           prior — a guess, not a finding.
         </p>

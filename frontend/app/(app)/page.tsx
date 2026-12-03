@@ -12,7 +12,20 @@
 import Link from "next/link";
 
 import { useSession } from "@/components/session";
-import { Card, Empty, ErrorNote, Loading, PageHeader, Pill, Stat, Table, Td } from "@/components/ui";
+import {
+  Card,
+  Empty,
+  ErrorNote,
+  Icon,
+  PageHeader,
+  Pill,
+  Readout,
+  ReadoutRow,
+  Skeleton,
+  Table,
+  Td,
+  Tr,
+} from "@/components/ui";
 import { api } from "@/lib/api";
 import { dateTime, humanise, statusTone, verdictTone, windowRange } from "@/lib/format";
 import type { Incident, Investigation, Page as PageType, Readiness } from "@/lib/types";
@@ -47,84 +60,48 @@ export default function OverviewPage() {
         hint="What is open, and whether the system is in a state you can trust."
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat
+      <ReadoutRow>
+        <Readout
           label="Open incidents"
           value={String(open)}
           tone={open > 0 ? "caution" : "neutral"}
           hint={open === 0 ? "nothing waiting" : "awaiting resolution"}
         />
-        <Stat label="Investigations" value={String(investigations.data?.count ?? 0)} />
-        <Stat
+        <Readout
+          label="Investigations"
+          value={String(investigations.data?.count ?? 0)}
+          hint="runs on record"
+        />
+        <Readout
           label="Explained"
           value={String(explained)}
-          tone="supports"
+          tone={explained > 0 ? "supports" : "neutral"}
           hint="named a cause"
         />
-        <Stat
+        <Readout
           label="Declined"
           value={String(declined)}
           hint="inconclusive or no signal"
         />
-      </div>
+      </ReadoutRow>
 
-      <Card
-        title="System state"
-        hint="Which engines actually answer, not which are configured."
-      >
-        {readiness.initial ? (
-          <Loading />
-        ) : readiness.error ? (
-          <ErrorNote error={readiness.error} onRetry={readiness.reload} />
-        ) : readiness.data ? (
-          <div className="grid gap-x-8 gap-y-3 px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Detail label="Status">
-              <Pill tone={readiness.data.status === "ok" ? "supports" : "caution"}>
-                {readiness.data.status}
-              </Pill>
-            </Detail>
-            <Detail label="Database">
-              <Pill tone={readiness.data.database === "ok" ? "supports" : "refutes"}>
-                {readiness.data.database}
-              </Pill>
-            </Detail>
-            <Detail label="Configured engine">
-              <span className="font-mono text-xs text-ink-soft">
-                {readiness.data.reasoning_engine}
-              </span>
-            </Detail>
-            <Detail label="Engines reachable">
-              <span className="font-mono text-xs text-ink-soft">
-                {readiness.data.engines_available.join(", ") || "none"}
-              </span>
-            </Detail>
-
-            {readiness.data.configuration_problems.length > 0 && (
-              <div className="sm:col-span-2 lg:col-span-4">
-                <ul className="mt-1 space-y-1">
-                  {readiness.data.configuration_problems.map((problem) => (
-                    <li key={problem} className="text-xs text-caution">
-                      · {problem}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        ) : null}
-      </Card>
+      <SystemState state={readiness} />
 
       {can("incidents:read") && (
         <Card
           title="Recent incidents"
           action={
-            <Link href="/incidents" className="text-xs font-medium text-brand">
-              View all →
+            <Link
+              href="/incidents"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-deep transition-colors hover:text-brand"
+            >
+              View all
+              <Icon name="arrow-right" className="h-3.5 w-3.5" />
             </Link>
           }
         >
           {incidents.initial ? (
-            <Loading />
+            <Skeleton rows={3} />
           ) : incidents.error ? (
             <ErrorNote error={incidents.error} onRetry={incidents.reload} />
           ) : incidentItems.length === 0 ? (
@@ -135,11 +112,11 @@ export default function OverviewPage() {
           ) : (
             <Table head={["Incident", "Window", "Services", "Status", "Opened"]}>
               {incidentItems.map((incident) => (
-                <tr key={incident.incident_id} className="hover:bg-paper/60">
+                <Tr key={incident.incident_id}>
                   <Td>
                     <Link
                       href={`/incidents/${incident.incident_id}`}
-                      className="font-medium text-brand hover:text-brand-deep"
+                      className="font-medium text-ink transition-colors group-hover:text-brand-deep"
                     >
                       {incident.title}
                     </Link>
@@ -151,9 +128,13 @@ export default function OverviewPage() {
                     {windowRange(incident.window_start, incident.window_end)}
                   </Td>
                   <Td className="text-xs">
-                    {incident.affected_services.length
-                      ? incident.affected_services.join(", ")
-                      : "—"}
+                    {incident.affected_services.length ? (
+                      <span className="font-mono text-ink-soft">
+                        {incident.affected_services.join(", ")}
+                      </span>
+                    ) : (
+                      <span className="text-ink-faint">—</span>
+                    )}
                   </Td>
                   <Td>
                     <Pill tone={statusTone(incident.status)}>{humanise(incident.status)}</Pill>
@@ -161,7 +142,7 @@ export default function OverviewPage() {
                   <Td className="whitespace-nowrap text-xs text-ink-muted">
                     {dateTime(incident.opened_at)}
                   </Td>
-                </tr>
+                </Tr>
               ))}
             </Table>
           )}
@@ -172,7 +153,7 @@ export default function OverviewPage() {
         <Card title="Latest investigations">
           <Table head={["Verdict", "Engine", "Steps", "Why it stopped", "Finished"]}>
             {runs.slice(0, 6).map((run) => (
-              <tr key={run.investigation_id} className="hover:bg-paper/60">
+              <Tr key={run.investigation_id}>
                 <Td>
                   <Link href={`/investigations/${run.investigation_id}`}>
                     <Pill tone={verdictTone(run.verdict)}>
@@ -192,7 +173,7 @@ export default function OverviewPage() {
                 <Td className="whitespace-nowrap text-xs text-ink-muted">
                   {dateTime(run.finished_at)}
                 </Td>
-              </tr>
+              </Tr>
             ))}
           </Table>
         </Card>
@@ -201,13 +182,113 @@ export default function OverviewPage() {
   );
 }
 
+/**
+ * System state.
+ *
+ * The honest version of this panel leads with its conclusion. Four cells
+ * reading `ok / ok / deterministic / deterministic` is a debug dump: it makes
+ * the operator diff two values to find the one thing that matters, which is
+ * whether the engine that was *configured* is the engine that actually
+ * *answers*. So that comparison is made here and stated, and the raw readings
+ * sit underneath for when someone needs them.
+ */
+function SystemState({
+  state,
+}: {
+  state: ReturnType<typeof useResource<Readiness>>;
+}) {
+  if (state.initial) {
+    return (
+      <Card title="System state">
+        <Skeleton rows={2} />
+      </Card>
+    );
+  }
+  if (state.error) {
+    return (
+      <Card title="System state">
+        <ErrorNote error={state.error} onRetry={state.reload} />
+      </Card>
+    );
+  }
+  if (!state.data) return null;
+
+  const { status, database, reasoning_engine, engines_available, configuration_problems } =
+    state.data;
+
+  const answering = engines_available.includes(reasoning_engine);
+  const healthy = status === "ok" && database === "ok" && answering;
+  const problems = configuration_problems.length;
+
+  const headline = !answering
+    ? `Configured for ${reasoning_engine}, but it is not answering`
+    : database !== "ok"
+      ? "The database is not answering"
+      : problems > 0
+        ? `Answering on ${reasoning_engine}, with ${problems} configuration problem${problems === 1 ? "" : "s"}`
+        : `Healthy, answering on ${reasoning_engine}`;
+
+  const tone = !answering || database !== "ok" ? "refutes" : problems > 0 ? "caution" : "supports";
+
+  return (
+    <Card title="System state" hint="Which engines actually answer, not which are configured.">
+      <div className="flex items-center gap-3 border-b border-paper-line-soft px-5 py-3.5">
+        <span
+          aria-hidden
+          className={`flex h-6 w-6 items-center justify-center rounded-full ${
+            healthy && problems === 0
+              ? "bg-supports-wash text-supports"
+              : tone === "caution"
+                ? "bg-caution-wash text-caution"
+                : "bg-refutes-wash text-refutes"
+          }`}
+        >
+          <Icon
+            name={healthy && problems === 0 ? "check" : "incident"}
+            className="h-3.5 w-3.5"
+          />
+        </span>
+        <p className="text-sm font-medium text-ink">{headline}</p>
+      </div>
+
+      <dl className="grid gap-x-8 gap-y-3.5 px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Detail label="Status">
+          <Pill tone={status === "ok" ? "supports" : "caution"}>{status}</Pill>
+        </Detail>
+        <Detail label="Database">
+          <Pill tone={database === "ok" ? "supports" : "refutes"}>{database}</Pill>
+        </Detail>
+        <Detail label="Configured engine">
+          <span className="font-mono text-xs text-ink-soft">{reasoning_engine}</span>
+        </Detail>
+        <Detail label="Engines reachable">
+          <span className="font-mono text-xs text-ink-soft">
+            {engines_available.join(", ") || <span className="text-refutes">none</span>}
+          </span>
+        </Detail>
+      </dl>
+
+      {problems > 0 && (
+        <ul className="space-y-1.5 border-t border-paper-line-soft bg-caution-wash/40 px-5 py-3.5">
+          {configuration_problems.map((problem) => (
+            <li key={problem} className="flex items-start gap-2 text-xs text-caution">
+              <Icon name="incident" className="mt-px h-3.5 w-3.5" />
+              {problem}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+      <dt className="text-2xs font-medium uppercase tracking-[0.06em] text-ink-faint">
         {label}
-      </p>
-      <div className="mt-1">{children}</div>
+      </dt>
+      <dd className="mt-1.5">{children}</dd>
     </div>
   );
 }

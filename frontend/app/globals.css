@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * The parts of a console nobody draws.
+ *
+ * Selection, the caret, scrollbars, focus rings and the figures inside tables
+ * all ship with browser defaults that belong to no design system. Left alone
+ * they are the clearest tell that a UI was assembled rather than built, and
+ * they are the cheapest thing here to get right.
+ */
+
 :root {
   color-scheme: light;
 }
@@ -12,11 +21,122 @@ body {
 }
 
 body {
-  @apply bg-paper text-ink antialiased;
+  @apply bg-paper text-sm text-ink antialiased;
+  font-feature-settings: "cv05" 1, "cv11" 1; /* single-storey g, disambiguated 1/l */
 }
 
-/* Operator-supplied service names and log lines appear in tables. Without
-   this, one long unbroken token stretches a column past the viewport. */
-.break-anywhere {
-  overflow-wrap: anywhere;
+::selection {
+  background: theme("colors.brand.DEFAULT / 18%");
+  color: theme("colors.brand.deep");
+}
+
+/* The rail is dark; a brand-washed selection is unreadable on it. */
+.on-rail ::selection {
+  background: theme("colors.brand.soft / 35%");
+  color: #fff;
+}
+
+input,
+textarea {
+  caret-color: theme("colors.brand.DEFAULT");
+}
+
+/*
+ * One focus ring for the whole console, keyboard-only. A visible ring on every
+ * mouse click trains people to ignore it, which defeats the point.
+ */
+:focus-visible {
+  outline: 2px solid theme("colors.brand.DEFAULT");
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.on-rail :focus-visible {
+  outline-color: theme("colors.brand.soft");
+}
+
+a {
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: from-font;
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: theme("colors.paper.line") transparent;
+}
+
+/* WebKit. Overlay-thin, and only visible once there is something to scroll. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: theme("colors.paper.line");
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: theme("colors.ink.faint");
+}
+
+.on-rail ::-webkit-scrollbar-thumb {
+  background-color: theme("colors.rail.line");
+}
+
+@layer base {
+  /*
+   * Figures that sit in a column must line up in that column. Proportional
+   * digits make a table of durations and percentages look ragged, and a
+   * changing value jitter sideways as it updates.
+   */
+  table,
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+}
+
+@layer utilities {
+  /* Operator-supplied service names and log lines appear in tables. Without
+     this, one long unbroken token stretches a column past the viewport. */
+  .break-anywhere {
+    overflow-wrap: anywhere;
+  }
+
+  /* Loading placeholders. A sheen that travels reads as "arriving"; a pulsing
+     block reads as "broken". */
+  .skeleton {
+    background-image: linear-gradient(
+      90deg,
+      theme("colors.paper.sunken") 25%,
+      theme("colors.paper.line-soft") 37%,
+      theme("colors.paper.sunken") 63%
+    );
+    background-size: 200% 100%;
+    @apply animate-sheen rounded;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
