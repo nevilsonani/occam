@@ -19,7 +19,15 @@
 
 import type { ApiErrorBody } from "./types";
 
-export const API_BASE_URL =
+/**
+ * Deliberately not exported.
+ *
+ * The component layer has no legitimate reason to hold the API host, and every
+ * time it could, it ended up rendered — in an error panel, in a settings row,
+ * in a copyable `curl` example. Keeping it module-private means a future screen
+ * cannot print it without first making that choice explicit here.
+ */
+const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
 const ACCESS_KEY = "occam.access";
@@ -112,7 +120,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     if (caught instanceof DOMException && caught.name === "AbortError") throw caught;
     throw new ApiError(0, {
       code: "network_error",
-      message: `Cannot reach the API at ${API_BASE_URL}.`,
+      // No address in the message. The host is infrastructure, and the console
+      // is a place an outside browser lands; the operator who needs the URL can
+      // read it from the network tab, where it is already visible to them and
+      // only to them.
+      message: "Cannot reach the API.",
       details: {},
       correlation_id: null,
     });

@@ -23,7 +23,7 @@ import {
   Td,
   inputClass,
 } from "@/components/ui";
-import { api, API_BASE_URL } from "@/lib/api";
+import { api } from "@/lib/api";
 import { dateTime, humanise } from "@/lib/format";
 import type { ApiKeyCreated, Readiness } from "@/lib/types";
 import { useAction, useResource } from "@/lib/use-resource";
@@ -90,7 +90,8 @@ export default function SettingsPage() {
           ) : (
             <>
               <dl className="divide-y divide-paper-line-soft">
-                <Row label="API base" value={API_BASE_URL} />
+                {/* No "API base" row. The address this console talks to is
+                    infrastructure, not deployment information a reader needs. */}
                 <Row label="Status" value={readiness.data?.status ?? "…"} />
                 <Row label="Database" value={readiness.data?.database ?? "…"} />
                 <Row
@@ -244,9 +245,14 @@ function ApiKeyPanel() {
         <Table head={["Usage"]}>
           <tr>
             <Td>
-              <p className="text-xs text-ink-muted">Send it as a header on every request:</p>
-              <pre className="mt-2 overflow-x-auto rounded bg-ink px-3 py-2 font-mono text-2xs text-paper">
-                {`curl -X POST ${API_BASE_URL}/api/v1/telemetry/logs \\
+              <p className="text-xs text-ink-muted">
+                Send it as a header on every request, against your own API host:
+              </p>
+              {/* `$OCCAM_API` rather than the real host. Whoever runs this already
+                  knows the address; printing it here only publishes it to
+                  everyone else who opens the page. */}
+              <pre className="mt-2 overflow-x-auto rounded-lg bg-rail px-3.5 py-3 font-mono text-2xs leading-[1.7] text-paper">
+                {`curl -X POST "$OCCAM_API/api/v1/telemetry/logs" \\
   -H "X-API-Key: ock_..." \\
   -H "Content-Type: application/json" \\
   -d '{"lines":[{"service":"checkout-svc","timestamp":"...","severity":"ERROR","message":"..."}]}'`}

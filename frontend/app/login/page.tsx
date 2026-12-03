@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 
 import { useSession } from "@/components/session";
 import { Button, Field, Icon, inputClass } from "@/components/ui";
-import { ApiError, API_BASE_URL, api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import type { Readiness } from "@/lib/types";
 
 export default function LoginPage() {
@@ -155,12 +155,9 @@ export default function LoginPage() {
               <Icon name="incident" className="mt-px h-4 w-4 text-refutes" />
               <div className="min-w-0">
                 <p className="text-sm font-medium text-refutes">The API is not reachable.</p>
-                <p className="mt-1 break-anywhere font-mono text-2xs text-refutes/75">
-                  {API_BASE_URL}
-                </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-refutes/75">
-                  Nothing answered at that address. Signing in will not work until it
-                  does — contact whoever operates this deployment.
+                  Signing in will not work until it answers — contact whoever operates
+                  this deployment.
                 </p>
               </div>
             </div>
