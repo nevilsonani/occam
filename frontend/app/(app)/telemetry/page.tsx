@@ -200,7 +200,7 @@ function IngestPanel({ onDone }: { onDone: () => void }) {
   const [raw, setRaw] = useState(SAMPLE);
   const [result, setResult] = useState<IngestResponse | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
-  const { busy, error, run } = useAction();
+  const { busy, error, run, clearError: clearError } = useAction();
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -230,7 +230,7 @@ function IngestPanel({ onDone }: { onDone: () => void }) {
       title="Ingest log lines"
       hint="An array of {service, timestamp, severity, message}. Up to 5,000 per batch."
     >
-      {error && <ErrorNote error={error} />}
+      {error && <ErrorNote error={error} onDismiss={clearError} />}
       <form onSubmit={submit} className="space-y-3 px-5 py-4">
         <textarea
           className={`${inputClass} min-h-[160px] font-mono text-xs`}

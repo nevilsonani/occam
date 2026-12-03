@@ -201,7 +201,7 @@ function OpenIncidentForm({ onDone }: { onDone: () => void }) {
   const [start, setStart] = useState(toLocalInput(thirtyAgo));
   const [end, setEnd] = useState(toLocalInput(now));
   const [investigate, setInvestigate] = useState(true);
-  const { busy, error, run } = useAction();
+  const { busy, error, run, clearError: clearError } = useAction();
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -225,7 +225,7 @@ function OpenIncidentForm({ onDone }: { onDone: () => void }) {
       title="Open an incident"
       hint="The investigation runs inline and comes back with the incident."
     >
-      {error && <ErrorNote error={error} />}
+      {error && <ErrorNote error={error} onDismiss={clearError} />}
       <form onSubmit={submit} className="grid gap-4 px-5 py-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Field label="Title">

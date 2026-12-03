@@ -46,7 +46,7 @@ export default function TopologyPage() {
   const { can } = useSession();
   const [raw, setRaw] = useState(EXAMPLE);
   const [saved, setSaved] = useState<TopologyResponse | null>(null);
-  const { busy, error, run } = useAction();
+  const { busy, error, run, clearError: clearError } = useAction();
 
   // Readiness is unrelated to topology, but it is the cheapest way to confirm
   // the API is actually reachable before an operator pastes a graph into a
@@ -135,7 +135,7 @@ export default function TopologyPage() {
             )
           }
         >
-          {error && <ErrorNote error={error} />}
+          {error && <ErrorNote error={error} onDismiss={clearError} />}
           <div className="space-y-3 px-5 py-4">
             <textarea
               className={`${inputClass} min-h-[280px] font-mono text-xs`}

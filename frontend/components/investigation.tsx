@@ -400,7 +400,7 @@ export function Findings({ investigation }: { investigation: Investigation }) {
  */
 export function VerifyPanel({ investigationId }: { investigationId: string }) {
   const [report, setReport] = useState<VerificationReport | null>(null);
-  const { busy, error, run } = useAction();
+  const { busy, error, run, clearError: clearError } = useAction();
 
   const verify = () =>
     run("verify", async () => {
@@ -421,7 +421,7 @@ export function VerifyPanel({ investigationId }: { investigationId: string }) {
         </Button>
       }
     >
-      {error && <ErrorNote error={error} />}
+      {error && <ErrorNote error={error} onDismiss={clearError} />}
 
       {!report && !error && (
         <p className="px-5 py-6 text-xs leading-relaxed text-ink-muted">

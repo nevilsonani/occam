@@ -163,7 +163,7 @@ function ApiKeyPanel() {
   const [role, setRole] = useState("viewer");
   const [created, setCreated] = useState<ApiKeyCreated | null>(null);
   const [copied, setCopied] = useState(false);
-  const { busy, error, run } = useAction();
+  const { busy, error, run, clearError: clearError } = useAction();
 
   const mint = (event: React.FormEvent) => {
     event.preventDefault();
@@ -179,7 +179,7 @@ function ApiKeyPanel() {
       title="API keys"
       hint="For log shippers, CI hooks and anything else that ingests telemetry."
     >
-      {error && <ErrorNote error={error} />}
+      {error && <ErrorNote error={error} onDismiss={clearError} />}
 
       <form onSubmit={mint} className="grid gap-3 px-5 py-4 sm:grid-cols-3">
         <div className="sm:col-span-1">

@@ -44,6 +44,33 @@ function asApiError(caught: unknown): ApiError {
   });
 }
 
+/**
+ * Only a request that never reached a server is retried, and only twice.
+ *
+ * A 4xx will fail identically however many times it is sent, and silently
+ * re-sending a 5xx hides a real fault behind a spinner. "Nothing answered" is
+ * the one failure that is genuinely likely to be over in a second — a service
+ * that is still binding its port, a connection dropped mid-flight — so it is
+ * worth absorbing rather than showing the operator a red panel about.
+ */
+const TRANSIENT_RETRIES = 2;
+const RETRY_BACKOFF_MS = [600, 1800];
+
+const isUnreachable = (error: ApiError) => error.code === "network_error";
+
+const pause = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        reject(new DOMException("Aborted", "AbortError"));
+      },
+      { once: true },
+    );
+  });
+
 export function useResource<T>(
   fetcher: (signal: AbortSignal) => Promise<T>,
   deps: ReadonlyArray<unknown> = [],
@@ -69,14 +96,29 @@ export function useResource<T>(
     let cancelled = false;
 
     void (async () => {
-      try {
-        const result = await fetcherRef.current(controller.signal);
-        if (!cancelled) setSettled({ key, data: result, error: null });
-      } catch (caught) {
-        if (cancelled || controller.signal.aborted) return;
-        // Keep whatever was on screen: a failed refresh should show the error
-        // beside the last good data, not wipe the table.
-        setSettled((prev) => ({ key, data: prev?.data ?? null, error: asApiError(caught) }));
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          const result = await fetcherRef.current(controller.signal);
+          if (!cancelled) setSettled({ key, data: result, error: null });
+          return;
+        } catch (caught) {
+          if (cancelled || controller.signal.aborted) return;
+          const error = asApiError(caught);
+
+          if (isUnreachable(error) && attempt < TRANSIENT_RETRIES) {
+            try {
+              await pause(RETRY_BACKOFF_MS[attempt], controller.signal);
+            } catch {
+              return; // unmounted or superseded while waiting
+            }
+            continue;
+          }
+
+          // Keep whatever was on screen: a failed refresh should show the error
+          // beside the last good data, not wipe the table.
+          setSettled((prev) => ({ key, data: prev?.data ?? null, error }));
+          return;
+        }
       }
     })();
 

@@ -65,7 +65,7 @@ export default function IncidentDetailPage({
       api.get<IncidentWithInvestigation>(`/api/v1/incidents/${id}`, undefined, signal),
     [id],
   );
-  const { busy, error: actionError, run } = useAction();
+  const { busy, error: actionError, run, clearError: clearActionError } = useAction();
 
   if (resource.initial) return <Loading label="Loading incident" />;
   if (resource.error) return <ErrorNote error={resource.error} onRetry={resource.reload} />;
@@ -121,7 +121,7 @@ export default function IncidentDetailPage({
         }
       />
 
-      {actionError && <ErrorNote error={actionError} />}
+      {actionError && <ErrorNote error={actionError} onDismiss={clearActionError} />}
 
       {!investigation ? (
         <Card>
@@ -227,7 +227,7 @@ function ConfirmPanel({
 }) {
   const [cause, setCause] = useState(confirmed?.cause ?? suggestion?.cause ?? "bad_deploy");
   const [service, setService] = useState(confirmed?.service ?? suggestion?.service ?? "");
-  const { busy, error, run } = useAction();
+  const { busy, error, run, clearError: clearError } = useAction();
 
   if (confirmed) {
     const agreed =
@@ -266,7 +266,7 @@ function ConfirmPanel({
       title="Record the real cause"
       hint="Once you know. This is the only real-world ground truth the system gets."
     >
-      {error && <ErrorNote error={error} />}
+      {error && <ErrorNote error={error} onDismiss={clearError} />}
       <form
         onSubmit={(event) => {
           event.preventDefault();

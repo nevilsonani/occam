@@ -382,34 +382,78 @@ export function Empty({
 /**
  * The one way an error is shown.
  *
- * The correlation id is always rendered: it is the only thing that connects
- * what the operator saw to what the server logged, and asking someone to
- * reproduce a failure they already hit is a poor use of their afternoon.
+ * Two classes of failure, presented differently, because they ask different
+ * things of the reader:
+ *
+ * - **The server answered and refused.** There is a correlation id, and it is
+ *   always rendered: it is the only thing connecting what the operator saw to
+ *   what the server logged, and asking someone to reproduce a failure they
+ *   already hit is a poor use of their afternoon.
+ * - **Nothing answered at all.** There is no correlation id — the request never
+ *   reached a server to be logged — so quoting an error code helps nobody. What
+ *   helps is saying that the service may still be coming up, and offering the
+ *   retry, because this one is usually over in seconds.
  */
 export function ErrorNote({
   error,
   onRetry,
+  onDismiss,
 }: {
   error: ApiError;
+  /** For a view that can simply be fetched again. */
   onRetry?: () => void;
+  /**
+   * For a failed *action*. The recovery is to press the real button again, so
+   * this only clears the panel — re-firing a POST on the operator's behalf is
+   * how one click becomes two incidents.
+   */
+  onDismiss?: () => void;
 }) {
+  const unreachable = error.code === "network_error";
+
   return (
-    <div className="m-5 rounded-lg border border-refutes/25 bg-refutes-wash px-4 py-3.5">
+    <div
+      className={`m-5 rounded-lg border px-4 py-3.5 ${
+        unreachable
+          ? "border-caution/25 bg-caution-wash"
+          : "border-refutes/25 bg-refutes-wash"
+      }`}
+    >
       <div className="flex items-start gap-2.5">
-        <Icon name="incident" className="mt-px h-4 w-4 text-refutes" />
+        <Icon
+          name={unreachable ? "refresh" : "incident"}
+          className={`mt-px h-4 w-4 ${unreachable ? "text-caution" : "text-refutes"}`}
+        />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-refutes">{error.message}</p>
-          <p className="mt-1 break-anywhere font-mono text-2xs text-refutes/75">
-            {error.code}
-            {error.correlationId ? ` · ${error.correlationId}` : ""}
+          <p
+            className={`text-sm font-medium ${unreachable ? "text-caution" : "text-refutes"}`}
+          >
+            {error.message}
           </p>
-          {onRetry && (
+
+          {unreachable ? (
+            <p className="mt-1 max-w-measure text-xs leading-relaxed text-caution/80">
+              Nothing answered at that address. This is usually a service that is
+              still starting up — try again in a moment.
+            </p>
+          ) : (
+            <p className="mt-1 break-anywhere font-mono text-2xs text-refutes/75">
+              {error.code}
+              {error.correlationId ? ` · ${error.correlationId}` : ""}
+            </p>
+          )}
+
+          {(onRetry || onDismiss) && (
             <button
-              onClick={onRetry}
-              className="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-refutes hover:underline"
+              onClick={onRetry ?? onDismiss}
+              className={`-ml-2 mt-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                unreachable
+                  ? "text-caution hover:bg-caution/10"
+                  : "text-refutes hover:bg-refutes/10"
+              }`}
             >
-              <Icon name="refresh" className="h-3.5 w-3.5" />
-              Try again
+              <Icon name={onRetry ? "refresh" : "cross"} className="h-3.5 w-3.5" />
+              {onRetry ? "Try again" : "Dismiss"}
             </button>
           )}
         </div>
